@@ -6,7 +6,7 @@ export default function Button(props) {
   const { disabled, id, variant, onClick, children, attributes = {} } = props;
 
   const { t } = useTranslation();
-  const [pointerState, setPointerState] = useState<Object>({});
+  const [pointerState, setPointerState] = useState<object>({});
 
   if (!Object.prototype.hasOwnProperty.call(attributes, 'className')) {
     attributes.className = '';
@@ -46,12 +46,7 @@ export default function Button(props) {
   } else if (variant === 'link') {
     return (
       <div className='govuk-button-group'>
-        <a
-          {...attributes}
-          className={'govuk-link'.concat(' ', attributes.className)}
-          href='#'
-          onClick={onClick}
-        >
+        <a {...attributes} className={'govuk-link'.concat(' ', attributes.className)} href='#' onClick={onClick}>
           {children}
         </a>
       </div>
@@ -76,11 +71,10 @@ export default function Button(props) {
 
   let buttonAttributes = {
     ...attributes,
-    className:
-      `govuk-button ${variant === 'secondary' ? ' govuk-button--secondary' : ''} ${disabled ? ' govuk-button--disabled' : ''}`.concat(
-        ' ',
-        attributes.className
-      ),
+    className: `govuk-button ${variant === 'secondary' ? ' govuk-button--secondary' : ''} ${disabled ? ' govuk-button--disabled' : ''}`.concat(
+      ' ',
+      attributes.className
+    ),
     'data-module': 'govuk-button',
     'data-prevent-double-click': true
   };
@@ -94,7 +88,6 @@ export default function Button(props) {
   }
 
   return (
-    // eslint-disable-next-line react/button-has-type
     <button {...buttonAttributes} onClick={onClick} id={id}>
       {children}
     </button>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Dispatch, SetStateAction, useEffect, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 import Button from '../../../../components/BaseComponents/Button/Button';
@@ -6,21 +6,12 @@ import MainWrapperFull from '../../../../components/BaseComponents/MainWrapper/M
 import TaxFreeAmountDetails from './TaxFreeAmountDetails';
 import setPageTitle from '../../../../components/helpers/setPageTitleHelpers';
 import i18next from 'i18next';
-import {
-  formatCurrency,
-  formatDate,
-  getCurrentLang,
-  getHeadingContent,
-  scrollToTop
-} from '../../../../components/helpers/utils';
+import { formatCurrency, formatDate, getCurrentLang, getHeadingContent, scrollToTop, formatTaxCode } from '../../../../components/helpers/utils';
 import { TimeLineEvent } from '../../../../reuseables/Types/TimeLineEvents';
-import LoadingSpinner from '../../../../components/helpers/LoadingSpinner/LoadingSpinner';
 import ErrorMessage from '../ErrorPage/errorMessage';
 import { WIMTCDetails } from './PayeCurrentYearTypes';
 import TaxCodeExplainer from './TaxCodeExplainer';
 import TaxFreeAmountTable from './TaxFreeAmountTable';
-import ShutteredServiceWrapper from '../../../../components/AppComponents/ShutterService/ShutteredServiceWrapper';
-import useServiceShuttered from '../../../../components/helpers/hooks/useServiceShuttered';
 import CategoryD7 from './CatDPages/CategoryD7';
 import CategoryD6 from './CatDPages/CategoryD6';
 import CategoryD5 from './CatDPages/CategoryD5';
@@ -35,43 +26,40 @@ import CategoryC1 from './CatCpages/CategoryC1';
 import CategoryC from './CatCpages/CategoryC';
 import { withPageTracking } from 'hmrc-odx-features-and-functions';
 import LoadingWrapper from '../../../../components/helpers/LoadingSpinner/LoadingWrapper';
+import { useNavigate } from 'react-router-dom';
 
 interface ViewTimelineDetailsProps {
   timelineDetails: TimeLineEvent;
   redirectCurrentYearPage: () => void;
-
   redirecLatestEventPage: (s: string) => void;
   eventType: string;
-
+  comingFromPage: string;
+  setComingFromPage: Dispatch<SetStateAction<string>>;
   handleLinkClick: (d: string) => void;
   redirectToAllIABDLandingPage: (d: string) => void;
-  handleDetailExplainerLinkClick: (h: string) => void;
-  redirectToDeductionExplainerpage: (
-    comingFrom: string,
-    explainerPage: string,
-    SourceAmount: string
-  ) => void;
+  handleDetailExplainerLinkClick: (e, h: string) => void;
+  redirectToDeductionExplainerpage: (comingFrom: string, explainerPage: string, SourceAmount: string) => void;
 }
 
 const ViewTimelineDetails = ({
   timelineDetails,
-  redirecLatestEventPage,
-  redirectCurrentYearPage,
-  eventType,
   handleLinkClick,
   redirectToAllIABDLandingPage,
   handleDetailExplainerLinkClick,
-  redirectToDeductionExplainerpage
+  redirectToDeductionExplainerpage,
+  setComingFromPage
 }: ViewTimelineDetailsProps) => {
+  const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsgArr, setErrorMsgArr] = useState([]);
   const [taxSummaryList, setTaxSummaryList] = useState(null);
 
   const { t } = useTranslation();
   const lang = getCurrentLang();
-  const { serviceShuttered, isLoading: isShutteredServiceLoading } = useServiceShuttered();
 
   const templateType: string = timelineDetails?.pyTemplateDataField?.toLocaleLowerCase();
+  const isTaxCodeJourney = templateType === 'p2taxcode' || templateType === 'taxcode' || templateType === 'p2';
+
   const isActivePension: boolean = timelineDetails?.ActiveOccupationalPension;
   const isPrimaryEmployment: boolean = timelineDetails?.EmploymentType?.toUpperCase() === 'PRIMARY';
 
@@ -90,17 +78,10 @@ const ViewTimelineDetails = ({
     };
 
     try {
-      const res = await PCore.getDataPageUtils().getDataAsync(
-        'D_WIMTC',
-        'root',
-        parameters,
-        {},
-        {},
-        { invalidateCache: true }
-      );
+      const res = await PCore.getDataPageUtils().getDataAsync('D_WIMTC', 'root', parameters, {}, {}, { invalidateCache: true });
       return res;
     } catch (error) {
-      console.error('Error fetching D_WIMTC data:', error); // eslint-disable-line no-console
+      console.error('Error fetching D_WIMTC data:', error);
       return null;
     }
   }
@@ -113,14 +94,14 @@ const ViewTimelineDetails = ({
       const errorMsg = details?.data?.[0]?.pyErrors?.pyMessages?.[0]?.pyErrorMessage ?? [];
       if (errorMsg) setErrorMsgArr(errorMsg);
     } catch (error) {
-      console.log(error); // eslint-disable-line no-console
+      console.log(error);
     } finally {
       setIsLoading(false);
     }
   }
 
   useEffect(() => {
-    if (templateType === 'taxcode') {
+    if (isTaxCodeJourney) {
       fetchTaxCodeData();
     } else {
       setIsLoading(false);
@@ -152,9 +133,7 @@ const ViewTimelineDetails = ({
 
   function renderBody(pyTemplateDataField: string): React.ReactNode {
     let templeteBody;
-    const [category, changeType] = pyTemplateDataField?.includes('-')
-      ? pyTemplateDataField.split('-')
-      : [pyTemplateDataField, undefined];
+    const [category, changeType] = pyTemplateDataField?.includes('-') ? pyTemplateDataField.split('-') : [pyTemplateDataField, undefined];
     switch (category) {
       case 'c':
         templeteBody = <CategoryC />;
@@ -184,22 +163,13 @@ const ViewTimelineDetails = ({
         templeteBody = <CategoryD7 />;
         break;
       case 'd8':
-        templeteBody = (
-          <CategoryD8 handleDetailExplainerLinkClick={handleDetailExplainerLinkClick} />
-        );
+        templeteBody = <CategoryD8 handleDetailExplainerLinkClick={handleDetailExplainerLinkClick} />;
         break;
       case 'd9':
-        templeteBody = (
-          <CategoryD9 handleDetailExplainerLinkClick={handleDetailExplainerLinkClick} />
-        );
+        templeteBody = <CategoryD9 handleDetailExplainerLinkClick={handleDetailExplainerLinkClick} />;
         break;
       case 'd1':
-        templeteBody = (
-          <CategoryD1
-            handleDetailExplainerLinkClick={handleDetailExplainerLinkClick}
-            dataType={changeType}
-          />
-        );
+        templeteBody = <CategoryD1 handleDetailExplainerLinkClick={handleDetailExplainerLinkClick} dataType={changeType} />;
         break;
       case 'd10':
         templeteBody = <CategoryD10 />;
@@ -217,8 +187,7 @@ const ViewTimelineDetails = ({
           {t('WE_HAVE_SENT')} {isActivePension ? t('PENSION_PROVIDER') : t('EMPLOYER')}.
         </p>
         <p className='govuk-body'>
-          {t('THIS_MAY_AFFECT')} {isActivePension ? t('PENSION_PROVIDER') : t('EMPLOYER')}{' '}
-          {t('STARTS_TO_USE_TAX')}
+          {t('THIS_MAY_AFFECT')} {isActivePension ? t('PENSION_PROVIDER') : t('EMPLOYER')} {t('STARTS_TO_USE_TAX')}
         </p>
         <TaxFreeAmountDetails
           allowances={taxSummaryList?.CurrentAllowanceList}
@@ -229,12 +198,8 @@ const ViewTimelineDetails = ({
           comingFrom='viewTimelineDetailsPage'
         />
         <p className='govuk-body'>
-          {isActivePension
-            ? t('YOUR_TAX_FREE_AMOUNT_PENSION')
-            : t('YOUR_TAX_FREE_AMOUNT_EMPLOYMENT')}
-          {timelineDetails?.NetCodedAllowance &&
-            formatCurrency(timelineDetails?.NetCodedAllowance, true)}
-          .
+          {isActivePension ? t('YOUR_TAX_FREE_AMOUNT_PENSION') : t('YOUR_TAX_FREE_AMOUNT_EMPLOYMENT')}
+          {timelineDetails?.NetCodedAllowance && formatCurrency(timelineDetails?.NetCodedAllowance, true)}.
         </p>
         {isPrimaryEmployment && (
           <p className='govuk-body'>
@@ -245,6 +210,7 @@ const ViewTimelineDetails = ({
               onClick={e => {
                 e.preventDefault();
                 redirectToAllIABDLandingPage('ViewTimelineDetailsPage');
+                setComingFromPage('ViewTimelineDetailsPage');
               }}
             >
               {t('UPDATE_REMOVE_INFO_ABOUT_YOU')}
@@ -268,48 +234,46 @@ const ViewTimelineDetails = ({
     );
   };
 
+  function decideHeading() {
+    // pyCategory: "IABDEvent" - show Iabd explainer otherwise WIMTC
+    return timelineDetails?.pyCategory === 'IABDEvent' ? (
+      <>{getHeadingContent(timelineDetails?.Content, lang)?.Description}</>
+    ) : (
+      <>
+        {t('YOUR_UPDATED_TAX_CODE_FOR')} {timelineDetails?.EmployerName} {t('IS')} {formatTaxCode(timelineDetails?.issuedtaxCode)}
+      </>
+    );
+  }
+
   return (
-    <ShutteredServiceWrapper serviceIsShuttered={serviceShuttered}>
-      <LoadingWrapper
-        pageIsLoading={isLoading || isShutteredServiceLoading}
-        spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}
-      >
+    <LoadingWrapper pageIsLoading={isLoading} spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}>
+      <>
+        <Button
+          variant='backlink'
+          onClick={e => {
+            e.preventDefault();
+            navigate(-1);
+          }}
+          key='ViewTimelineBacklink'
+          attributes={{ type: 'link' }}
+        />
         <>
-          <Button
-            variant='backlink'
-            onClick={e => {
-              e.preventDefault();
-              if (eventType === 'event') {
-                redirectCurrentYearPage();
-              } else {
-                redirecLatestEventPage('LandingPage');
-              }
-            }}
-            key='ViewTimelineBacklink'
-            attributes={{ type: 'link' }}
-          />
-          <>
-            {errorMsgArr?.length > 0 && <ErrorMessage />}
-            {errorMsgArr?.length === 0 && (
-              <MainWrapperFull
-                title={getHeadingContent(timelineDetails?.Content, 'en')?.Description}
-              >
-                <div className='govuk-grid-row'>
-                  <div className='govuk-grid-column-two-thirds'>
-                    <h1 className='govuk-heading-l'>
-                      {getHeadingContent(timelineDetails?.Content, lang)?.Description}
-                    </h1>
-                    <p className='govuk-hint'>{formatDate(timelineDetails?.DisplayDate)}</p>
-                    {renderBody(timelineDetails?.pyTemplateDataField?.toLocaleLowerCase())}
-                    {templateType === 'taxcode' && renderTemplateForTaxCode()}
-                  </div>
+          {errorMsgArr?.length > 0 && <ErrorMessage />}
+          {errorMsgArr?.length === 0 && (
+            <MainWrapperFull title={getHeadingContent(timelineDetails?.Content, 'en')?.Description}>
+              <div className='govuk-grid-row'>
+                <div className='govuk-grid-column-two-thirds'>
+                  <h1 className='govuk-heading-l'>{decideHeading()}</h1>
+                  <p className='govuk-hint'>{formatDate(timelineDetails?.DisplayDate)}</p>
+                  {renderBody(timelineDetails?.pyTemplateDataField?.toLocaleLowerCase())}
+                  {isTaxCodeJourney && renderTemplateForTaxCode()}
                 </div>
-              </MainWrapperFull>
-            )}
-          </>
+              </div>
+            </MainWrapperFull>
+          )}
         </>
-      </LoadingWrapper>
-    </ShutteredServiceWrapper>
+      </>
+    </LoadingWrapper>
   );
 };
 

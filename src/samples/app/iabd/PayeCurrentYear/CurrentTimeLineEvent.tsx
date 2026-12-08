@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  formatDate,
-  generateKey,
-  getCurrentLang,
-  getTaxCodeForTimeline,
-  getHeadingContent
-} from '../../../../components/helpers/utils';
+import { formatDate, generateKey, getCurrentLang, getTaxCodeForTimeline, getHeadingContent } from '../../../../components/helpers/utils';
 import { TimeLineEvent, TimeLineEvents } from '../../../../reuseables/Types/TimeLineEvents';
 import { useTranslation } from 'react-i18next';
 import RenderTimeLineEventHeading from './RenderTimeLineEventHeading';
@@ -20,18 +14,14 @@ const CurrentTimeLineEvent = (props: CurrentYearTimeLineProps) => {
   const { t } = useTranslation();
   const lang = getCurrentLang();
   const isShortEvent = eventType === 'event';
-  const currentTimeLineEvents = isShortEvent
-    ? latestTimeLineEvents?.slice(0, 3)
-    : latestTimeLineEvents;
+  const currentTimeLineEvents = isShortEvent ? latestTimeLineEvents?.slice(0, 3) : latestTimeLineEvents;
   const getHelperText = (templateType: string) => {
-    return templateType.toUpperCase() === 'TAXCODE' ? t('OFF') : t('OFF_THE');
+    const type = templateType.toUpperCase();
+    return type === 'TAXCODE' ? t('OFF') : type === 'P2TAXCODE' || type === 'P2' ? t('OFF_WHY') : t('OFF_THE');
   };
   const getTimeLineEvents = () => {
     return currentTimeLineEvents?.map((currentEvent, index) => (
-      <li
-        className='hmrc-timeline__event'
-        key={generateKey(currentEvent?.Content[0]?.pyKeyString, index, 'fullEvent')}
-      >
+      <li className='hmrc-timeline__event' key={generateKey(currentEvent?.Content[0]?.pyKeyString, index, 'fullEvent')}>
         <RenderTimeLineEventHeading isShortEvent={isShortEvent}>
           {getHeadingContent(currentEvent?.Content, lang)?.Description}
         </RenderTimeLineEventHeading>
@@ -41,7 +31,7 @@ const CurrentTimeLineEvent = (props: CurrentYearTimeLineProps) => {
             {formatDate(currentEvent.DisplayDate)}
           </time>
         )}
-        {getTaxCodeForTimeline(currentEvent?.issuedtaxCode) && (
+        {getTaxCodeForTimeline(currentEvent?.issuedtaxCode) && currentEvent?.pyTemplateDataField !== 'P2' && (
           <div className='hmrc-timeline__event-content'>
             <p className='govuk-body'>{getTaxCodeForTimeline(currentEvent.issuedtaxCode)}</p>
           </div>

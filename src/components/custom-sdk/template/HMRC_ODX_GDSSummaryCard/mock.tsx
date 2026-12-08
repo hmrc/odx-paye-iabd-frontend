@@ -52,12 +52,12 @@ const renderField = resolvedProps => {
 
     case 'RadioButtons': // TODO - make dynamic
       return (
-        <RadioButtonGroup label={label} value={value}>
+        <RadioButtonGroup label={label}>
           <RadioButton
             readOnly={readOnly}
             label='Yes'
             id='Yes'
-            defaultChecked={false}
+            defaultChecked={value === 'Yes'}
             additionalInfo={{
               heading: 'Additional Info',
               content: 'You declare you are subject to immigration'
@@ -67,7 +67,7 @@ const renderField = resolvedProps => {
             readOnly={readOnly}
             label='No'
             id='No'
-            defaultChecked
+            defaultChecked={value === 'No'}
             additionalInfo={{
               heading: 'Additional Info',
               content: 'You are not subject to immigration'
@@ -85,7 +85,6 @@ export const regionChildrenResolved = [
     getPConnect: () => {
       return {
         getRawMetadata: () => {
-          // eslint-disable-next-line @typescript-eslint/no-use-before-define
           return pyReviewRawMetadata;
         },
         getChildren: () => {
@@ -119,7 +118,6 @@ export const regionChildrenResolved = [
     getPConnect: () => {
       return {
         getRawMetadata: () => {
-          // eslint-disable-next-line @typescript-eslint/no-use-before-define
           return pyReviewRawMetadata;
         },
         getChildren: () => {
@@ -153,7 +151,6 @@ export const regionChildrenResolved = [
     getPConnect: () => {
       return {
         getRawMetadata: () => {
-          // eslint-disable-next-line @typescript-eslint/no-use-before-define
           return pyReviewRawMetadata;
         },
         getChildren: () => {
@@ -186,7 +183,6 @@ export const regionChildrenResolved = [
     getPConnect: () => {
       return {
         getRawMetadata: () => {
-          // eslint-disable-next-line @typescript-eslint/no-use-before-define
           return pyReviewRawMetadata;
         },
         getChildren: () => {

@@ -12,22 +12,17 @@ interface DeductionHintTextProps {
 // for deductions will be coming from pega and react will just plug in that.
 const DeductionHintText = ({ explainerPage, deduction }: DeductionHintTextProps) => {
   const { t } = useTranslation();
+  const usiHintText = <p className='govuk-body'>{t('UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION')}</p>;
+  const winterFuelPaymentHintText = (
+    <p className='govuk-body'>
+      {`${t('WE_ADJUSTED_ALLOWANCES')}  ${formatCurrency(deduction?.AdjustedAmount, true)} ${t('TO_COLLECT_YOUR')} ${formatCurrency(deduction?.SourceAmount)}${t('WINTER_FUEL_PAYMENT_CHARGE')}`}
+    </p>
+  );
   const hintTextMap = {
-    untaxedsavingsinterest: (
-      <p className='govuk-body'>
-        {t('UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION')}
-      </p>
-    ),
-    winterfuelpaymentcharge: (
-      <div className='govuk-hint'>
-        {`${t('WE_ADJUSTED_ALLOWANCES')}  ${formatCurrency(
-          deduction?.AdjustedAmount,
-          true
-        )} ${t('TO_COLLECT_YOUR')} ${formatCurrency(
-          deduction?.SourceAmount
-        )}${t('WINTER_FUEL_PAYMENT_CHARGE')}`}
-      </div>
-    )
+    untaxedsavingsinterest: usiHintText,
+    aboutuntaxedsavingsinterest: usiHintText,
+    genericuntaxedsavingsinterest: usiHintText,
+    winterfuelpaymentcharge: winterFuelPaymentHintText
   };
   return hintTextMap[explainerPage] || null;
 };

@@ -8,7 +8,7 @@ interface HmrcOdxGdsCheckAnswersPageProps extends PConnProps {
   // If any, enter additional props that only exist on this componentName
   NumCols?: string;
   instructions?: string;
-  // eslint-disable-next-line react/no-unused-prop-types
+
   children: any[];
 }
 
@@ -36,7 +36,7 @@ export default function HmrcOdxGdsCheckAnswersPage(props: HmrcOdxGdsCheckAnswers
   }
 
   const arChildren = getPConnect().getChildren()[0].getPConnect().getChildren();
-  const dfChildren = arChildren.map((kid, idx) => {
+  const dfChildren = arChildren.map((kid: any, idx) => {
     kid.key = idx;
     // @ts-ignore
     return getPConnect().createComponent(kid.getPConnect().getRawMetadata());
@@ -151,7 +151,6 @@ export default function HmrcOdxGdsCheckAnswersPage(props: HmrcOdxGdsCheckAnswers
     }, 0);
 
     return () => clearTimeout(timerId); // Cleanup the timer
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dfChildren]);
 
   return (
@@ -160,7 +159,7 @@ export default function HmrcOdxGdsCheckAnswersPage(props: HmrcOdxGdsCheckAnswers
         {instructions && (
           <div className='psdk-default-form-instruction-text'>
             {/* server performs sanitization method for instructions html content */}
-            {/* eslint-disable react/no-danger */}
+            {}
             <div key='instructions' dangerouslySetInnerHTML={{ __html: instructions }} />
           </div>
         )}

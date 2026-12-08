@@ -20,7 +20,6 @@ export default function Details(props) {
     .map((configObject, index) =>
       createElement(createPConnectComponent(), {
         ...configObject,
-        // eslint-disable-next-line react/no-array-index-key
         key: index.toString()
       })
     );
@@ -30,27 +29,19 @@ export default function Details(props) {
     theChildPConn.setInheritedProp('displayMode', 'LABELS_LEFT');
     theChildPConn.setInheritedProp('readOnly', true);
   }
-  const contextName = PCore.getContainerUtils().getActiveContainerItemName(
-    `${PCore.getConstants().APP.APP}/primary`
-  );
-  const containerName =
-    PCore.getContainerUtils().getActiveContainerItemName(`${contextName}/workarea`) || contextName;
+  const contextName = PCore.getContainerUtils().getActiveContainerItemName(`${PCore.getConstants().APP.APP}/primary`);
+  const containerName = PCore.getContainerUtils().getActiveContainerItemName(`${contextName}/workarea`) || contextName;
 
   return (
     // Conditionally wrap in main wrapper only if we are not in a case with and open status (i.e. we are in a finished case, viewing the claim summary)
     <ConditionalWrapper
       condition={
-        !PCore.getStore().getState().data[containerName].caseInfo?.status.startsWith('Open') &&
-        !Object.getOwnPropertyNames(inheritedConfig).length
+        !PCore.getStore().getState().data[containerName].caseInfo?.status.startsWith('Open') && !Object.getOwnPropertyNames(inheritedConfig).length
       }
       wrapper={childrenForWrap => <MainWrapper title={label}>{childrenForWrap}</MainWrapper>}
       childrenToWrap={
         <>
-          {label && context && (
-            <h1 className='govuk-heading-l'>
-              {localizedVal(label, localeCategory /* ,localeReference */)} details
-            </h1>
-          )}
+          {label && context && <h1 className='govuk-heading-l'>{localizedVal(label, localeCategory /* ,localeReference */)} details</h1>}
           {children}
         </>
       }

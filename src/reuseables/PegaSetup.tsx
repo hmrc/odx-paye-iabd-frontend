@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { render } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import createPConnectComponent from '@pega/react-sdk-components/lib/bridge/react_pconnect';
 import StoreContext from '@pega/react-sdk-components/lib/bridge/Context/StoreContext';
 import { compareSdkPCoreVersions } from '@pega/react-sdk-components/lib/components/helpers/versionHelpers';
@@ -8,26 +8,15 @@ import { getSdkConfig } from '@pega/auth/lib/sdk-auth-manager';
 import { getSdkComponentMap } from '@pega/react-sdk-components/lib/bridge/helpers/sdk_component_map';
 import AppContext, { AppContextValues } from './AppContext'; // TODO: Once this code exposed to common folder, we will refer AppContext from reuseable components
 import localSdkComponentMap from '../../sdk-local-component-map';
-import { checkStatus, getServiceShutteredStatus } from '../components/helpers/utils';
+import { checkStatus } from '../components/helpers/utils';
 import { loadBundles } from '../components/helpers/languageToggleHelper';
-import { addDeviceIdCookie } from '../components/helpers/cookie';
-
+import checkAuthAndRedirectByActionType from '../samples/app/iabd/Authorization/checkAuthAndRedirectByActionType';
+import { installShutterGuard, SHUTTER_DETECTED_EVENT } from '../components/helpers/shutterGuard';
+import { useNavigate } from 'react-router-dom';
+import PAYE_ROUTES from '../samples/AppSelector/payeRoutes';
 declare const myLoadMashup: any;
 declare const PCore: any;
-
-/*
- * This fucntion is to invoke shuttering service
- */
-async function checkShutterService({ setShutterServicePage }) {
-  try {
-    const status = await getServiceShutteredStatus();
-    setShutterServicePage(status);
-  } catch (error) {
-    setShutterServicePage(false);
-    // Handle error appropriately, e.g., log it or show a notification
-    console.error('Error setting shutter status:', error); // eslint-disable-line
-  }
-}
+const rootMap = new Map();
 
 export function establishPCoreSubscriptions({
   setShowPega,
@@ -42,17 +31,12 @@ export function establishPCoreSubscriptions({
    * Registers close active container on end of assignment processing
    ********************************************* */
   function showResolutionScreen() {
-    const context = PCore.getContainerUtils().getActiveContainerItemName(
-      `${PCore.getConstants().APP.APP}/primary`
-    );
+    const context = PCore.getContainerUtils().getActiveContainerItemName(`${PCore.getConstants().APP.APP}/primary`);
     const status = PCore.getStoreValue('.status', 'caseInfo', context);
     const id = PCore.getStoreValue('.ID', 'caseInfo', context);
     setCaseStatus(status);
     setCaseId(id);
-    PCore.getContainerUtils().closeContainerItem(
-      PCore.getContainerUtils().getActiveContainerItemContext('app/primary'),
-      { skipDirtyCheck: true }
-    );
+    PCore.getContainerUtils().closeContainerItem(PCore.getContainerUtils().getActiveContainerItemContext('app/primary'), { skipDirtyCheck: true });
     setShowResolutionPage(true);
   }
   /* *********************************************
@@ -60,12 +44,8 @@ export function establishPCoreSubscriptions({
    ******************************************** */
   function handleServiceNotAvailable() {
     const assignmentFinishedFlag = sessionStorage.getItem('assignmentFinishedFlag');
-    const containername = PCore.getContainerUtils().getActiveContainerItemName(
-      `${PCore.getConstants().APP.APP}/primary`
-    );
-    const context = PCore.getContainerUtils().getActiveContainerItemName(
-      `${containername}/workarea`
-    );
+    const containername = PCore.getContainerUtils().getActiveContainerItemName(`${PCore.getConstants().APP.APP}/primary`);
+    const context = PCore.getContainerUtils().getActiveContainerItemName(`${containername}/workarea`);
     const status = PCore.getStoreValue('.pyStatusWork', 'caseInfo.content', context);
     setContainerClosed(false);
     if (assignmentFinishedFlag !== 'true') {
@@ -74,10 +54,7 @@ export function establishPCoreSubscriptions({
         PCore.getContainerUtils().closeContainerItem(context);
         //  Temporary workaround to restrict infinite update calls
         sessionStorage.setItem('assignmentFinishedFlag', 'true');
-        PCore?.getPubSubUtils().unsubscribe(
-          PCore.getConstants().PUB_SUB_EVENTS.CASE_EVENTS.END_OF_ASSIGNMENT_PROCESSING,
-          'assignmentFinished'
-        );
+        PCore?.getPubSubUtils().unsubscribe(PCore.getConstants().PUB_SUB_EVENTS.CASE_EVENTS.END_OF_ASSIGNMENT_PROCESSING, 'assignmentFinished');
       } else {
         showResolutionScreen();
         setShowPega(false);
@@ -85,11 +62,7 @@ export function establishPCoreSubscriptions({
     }
   }
 
-  PCore.getPubSubUtils().subscribe(
-    'assignmentFinished',
-    handleServiceNotAvailable,
-    'handleServiceNotAvailableOnAssignmentFinished'
-  );
+  PCore.getPubSubUtils().subscribe('assignmentFinished', handleServiceNotAvailable, 'handleServiceNotAvailableOnAssignmentFinished');
 
   async function customAssignmentFinished() {
     const sdkConfig = await getSdkConfig();
@@ -173,6 +146,29 @@ export function establishPCoreSubscriptions({
     },
     'continueCase'
   );
+
+  // Close any active Pega assignment before hiding the Pega view.
+  // This prevents journey content remaining mounted when the service
+  // becomes shuttered mid-journey.
+  PCore.getPubSubUtils().subscribe(
+    SHUTTER_DETECTED_EVENT,
+    () => {
+      const context = PCore.getContainerUtils().getActiveContainerItemContext('app/primary');
+
+      if (context) {
+        PCore.getContainerUtils().closeContainerItem(context, {
+          skipDirtyCheck: true
+        });
+      }
+
+      setShowPega(false);
+    },
+    'shutterDetected'
+  );
+
+  return () => {
+    PCore.getPubSubUtils().unsubscribe(SHUTTER_DETECTED_EVENT, 'shutterDetected');
+  };
 }
 
 /* ****
@@ -212,13 +208,7 @@ export function RootComponent(props) {
 function initialRender(inRenderObj, setAssignmentPConnect, _AppContextValues: AppContextValues) {
   // loadMashup does its own thing so we don't need to do much/anything here
   // // modified from react_root.js render
-  const {
-    props,
-    domContainerID = null,
-    componentName,
-    portalTarget,
-    styleSheetTarget
-  } = inRenderObj;
+  const { props, domContainerID = null, componentName, portalTarget, styleSheetTarget } = inRenderObj;
 
   const thePConn = props.getPConnect();
   setAssignmentPConnect(thePConn);
@@ -240,24 +230,24 @@ function initialRender(inRenderObj, setAssignmentPConnect, _AppContextValues: Ap
   }
 
   const theComponent = (
-    <Component
-      {...props}
-      portalTarget={portalTarget}
-      styleSheetTarget={styleSheetTarget}
-      contextExtensionValues={{ setAssignmentPConnect }}
-    />
+    <Component {...props} portalTarget={portalTarget} styleSheetTarget={styleSheetTarget} contextExtensionValues={{ setAssignmentPConnect }} />
   );
+
+  let root = rootMap.get(target);
+
+  if (!root) {
+    root = createRoot(target);
+    rootMap.set(target, root);
+  }
 
   // Initial render of component passed in (which should be a RootContainer)
   try {
-    render(
+    root.render(
       <AppContext.Provider value={_AppContextValues}>
         <React.Fragment>{theComponent}</React.Fragment>
-      </AppContext.Provider>,
-      target
+      </AppContext.Provider>
     );
   } catch {
-    // eslint-disable-next-line no-console
     console.log('Error - pega root element not found');
   }
 }
@@ -272,18 +262,38 @@ export function startMashup(
     setCaseId,
     setCaseStatus,
     setAssignmentPConnect,
-    setShutterServicePage,
     setServiceNotAvailable,
     setAssignmentCancelled,
     setContainerClosed,
-    setRootProps
+    setRootProps,
+    setIsPCoreReady,
+    setCitizenAuthFlag
   },
-  _AppContextValues: AppContextValues
+  _AppContextValues: AppContextValues,
+  navigate
 ) {
   // NOTE: When loadMashup is complete, this will be called.
   PCore.onPCoreReady(async renderObj => {
+    const actionType = await checkAuthAndRedirectByActionType();
+
+    //get from API and set type in state and pass it through useStartMashuphook
+    if (actionType === 'TENS') {
+      setCitizenAuthFlag('TENS');
+      return;
+    } else if (actionType === 'MCI') {
+      setCitizenAuthFlag('MCI');
+      navigate(PAYE_ROUTES.RESTRICTED_REDIRECTION.CANNOT_ACCESS_ACCOUNT, {
+        state: {
+          isMci: true
+        }
+      });
+    }
+    setIsPCoreReady(true);
     // Check that we're seeing the PCore version we expect
     compareSdkPCoreVersions();
+    installShutterGuard({
+      featureID: 'PAYE'
+    });
     establishPCoreSubscriptions({
       setShowPega,
       setShowResolutionPage,
@@ -299,19 +309,12 @@ export function startMashup(
 
     setRootProps(renderObj);
     initialRender(renderObj, setAssignmentPConnect, _AppContextValues);
-
-    /* Functionality to set the device id in the header for use in CIP.
-      Device id is unique and will be stored on the user device / browser cookie */
-    await addDeviceIdCookie();
   });
 
   // Initialize the SdkComponentMap (local and pega-provided)
   getSdkComponentMap(localSdkComponentMap).then(() => {
-    // eslint-disable-next-line no-console
     console.log(`SdkComponentMap initialized`);
   });
-
-  checkShutterService({ setShutterServicePage });
 
   // load the Mashup and handle the onPCoreEntry response that establishes the
   //  top level Pega root element (likely a RootContainer)
@@ -322,15 +325,16 @@ export function startMashup(
 export const useStartMashup = (_AppContextValues: AppContextValues) => {
   const [showPega, setShowPega] = useState(false);
   const [showResolutionPage, setShowResolutionPage] = useState(false);
-  const [shutterServicePage, setShutterServicePage] = useState(false);
   const [serviceNotAvailable, setServiceNotAvailable] = useState(false);
   const [assignmentCancelled, setAssignmentCancelled] = useState(false);
   const [caseId, setCaseId] = useState('');
   const [caseStatus, setCaseStatus] = useState('');
   const [assignmentPConnect, setAssignmentPConnect] = useState(null);
   const [containerClosed, setContainerClosed] = useState(false);
+  const [citizenAuthFlag, setCitizenAuthFlag] = useState<string | null>(null);
   const [rootProps, setRootProps] = useState({});
-
+  const [isPCoreReady, setIsPCoreReady] = useState(false);
+  const navigate = useNavigate();
   useEffect(() => {
     document.addEventListener('SdkConstellationReady', () => {
       // start the portal
@@ -342,13 +346,15 @@ export const useStartMashup = (_AppContextValues: AppContextValues) => {
             setCaseId,
             setCaseStatus,
             setAssignmentPConnect,
-            setShutterServicePage,
             setServiceNotAvailable,
             setAssignmentCancelled,
             setContainerClosed,
-            setRootProps
+            setRootProps,
+            setIsPCoreReady,
+            setCitizenAuthFlag
           },
-          _AppContextValues
+          _AppContextValues,
+          navigate
         );
         // Preloading bundles for language toggle
         loadBundles(sessionStorage.getItem('rsdk_locale') || 'en_GB');
@@ -360,11 +366,7 @@ export const useStartMashup = (_AppContextValues: AppContextValues) => {
     //  component is unmounted (in function returned from this effect)
 
     return function cleanupSubscriptions() {
-      if (typeof PCore !== 'undefined')
-        PCore?.getPubSubUtils().unsubscribe(
-          PCore.getConstants().PUB_SUB_EVENTS.EVENT_CANCEL,
-          'cancelAssignment'
-        );
+      if (typeof PCore !== 'undefined') PCore?.getPubSubUtils().unsubscribe(PCore.getConstants().PUB_SUB_EVENTS.EVENT_CANCEL, 'cancelAssignment');
       PCore?.getPubSubUtils().unsubscribe('CustomAssignmentFinished');
       PCore?.getPubSubUtils().unsubscribe('closeContainer');
     };
@@ -380,8 +382,6 @@ export const useStartMashup = (_AppContextValues: AppContextValues) => {
     showResolutionPage,
     setShowResolutionPage,
     caseId,
-    shutterServicePage,
-    setShutterServicePage,
     caseStatus,
     serviceNotAvailable,
     setServiceNotAvailable,
@@ -390,6 +390,8 @@ export const useStartMashup = (_AppContextValues: AppContextValues) => {
     setAssignmentCancelled,
     containerClosed,
     renderRootComponent,
-    rootProps
+    rootProps,
+    isPCoreReady,
+    citizenAuthFlag
   };
 };

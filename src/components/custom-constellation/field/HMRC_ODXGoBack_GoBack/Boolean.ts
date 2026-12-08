@@ -26,7 +26,7 @@ function Boolean(value: any, { allowEmpty = true, tick = '', cross = '' } = {}) 
 }
 
 export default {
-  TrueFalse: (value: any, options: Object) =>
+  TrueFalse: (value: any, options: object) =>
     Boolean(value, {
       ...options,
       tick: 'True',

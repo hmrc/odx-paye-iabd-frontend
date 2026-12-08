@@ -1,11 +1,17 @@
 import React from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import UnderstandYourTaxForSpecialPage from './UnderstandYourTaxForSpecialPage';
-import useServiceShuttered from '../../../../components/helpers/hooks/useServiceShuttered';
 import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
 import { renderHook } from '@testing-library/react-hooks';
 import { AnalyticsConfigProvider } from 'hmrc-odx-features-and-functions';
+import { mockNavigate } from '../../../../../tests/mocks/routerMocks';
+import renderWithRouter from '../../../../../tests/utils/renderWithRouter';
+
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate
+}));
 
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
   getSdkConfig: jest.fn()
@@ -18,16 +24,12 @@ jest.mock('react-i18next', () => ({
   })
 }));
 
-// Mock hook
-jest.mock('../../../../components/helpers/hooks/useServiceShuttered', () => jest.fn());
-
 const mockApiCallback = jest.fn();
 
 describe('UnderstandYourTaxForSpecialPage', () => {
   afterEach(cleanup);
 
   beforeEach(async () => {
-    (useServiceShuttered as jest.Mock).mockReturnValue(false);
     mockGetSdkConfigWithBasepath();
     const { result } = renderHook(() => useHMRCExternalLinks());
     await act(async () => {
@@ -89,21 +91,20 @@ describe('UnderstandYourTaxForSpecialPage', () => {
   };
 
   test('renders heading with employer name and tax code', () => {
-    render(getComponent());
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'YOUR_TAX_CODE_FOR LiDL IS 1257L'
-    );
+    renderWithRouter(getComponent());
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('YOUR_TAX_CODE_FOR LiDL IS 1257L');
   });
 
-  test('calls redirectCurrentYearPage when back button is clicked', () => {
-    render(getComponent());
-    const backButton = screen.getByText('BACK');
-    fireEvent.click(backButton);
-    expect(mockGoBack).toHaveBeenCalled();
+  test('navigates back when back button is clicked', async () => {
+    renderWithRouter(getComponent());
+
+    const backLink = await screen.findByText('BACK');
+    fireEvent.click(backLink);
+    expect(mockNavigate).toHaveBeenCalledWith(-1);
   });
 
   test('calls handleLinkClick when income tax estimate link is clicked', () => {
-    render(getComponent());
+    renderWithRouter(getComponent());
     const link = screen.getByText('VIEW_INCOME_TAX_ESTIMATE');
     fireEvent.click(link);
     expect(mockHandleLinkClick).toHaveBeenCalledWith('/check-income-tax/paye-income-tax-estimate');

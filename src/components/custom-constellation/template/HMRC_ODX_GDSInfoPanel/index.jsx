@@ -20,7 +20,6 @@ export default function HmrcOdxGdsInfoPanel(props) {
     .map((configObject, index) =>
       createElement(createPConnectComponent(), {
         ...configObject,
-        // eslint-disable-next-line react/no-array-index-key
         key: index.toString()
       })
     );
@@ -52,9 +51,7 @@ export default function HmrcOdxGdsInfoPanel(props) {
         </h2>
       </div>
       <div className='govuk-notification-banner__content'>
-        {panelHeader !== '' && (
-          <h3 className='govuk-notification-banner__heading'>{panelHeader}</h3>
-        )}
+        {panelHeader !== '' && <h3 className='govuk-notification-banner__heading'>{panelHeader}</h3>}
         {children.map((child, i) => (
           <p className='govuk-body' key={`r-${i + 1}`}>
             {child.props.value}

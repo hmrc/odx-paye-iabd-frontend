@@ -1,9 +1,8 @@
-@import '/node_modules/govuk-frontend/dist/govuk/index.scss';
-@import 'node_modules/hmrc-frontend/hmrc/components/header/_header.scss';
-@import 'node_modules/hmrc-frontend/hmrc/components/language-select/_language-select.scss';
-@import 'node_modules/hmrc-frontend/hmrc/components/timeout-dialog/_timeout-dialog.scss';
-@import './location-autocomplete.min.css';
-@import "node_modules/hmrc-frontend/hmrc/components/user-research-banner/_user-research-banner.scss";
+@import 'hmrc-gds-react-components/styles.css';
+
+.govuk-main-wrapper:focus {
+  outline: none;
+}
 
 .hmrc-timeline {
   border-left: 5px solid #1d70b8;
@@ -396,21 +395,6 @@ p,
   padding-left: 0;
 }
 
-.js-enabled .hmrc-account-menu__link--menu,
-.js-enabled .is-smaller .hmrc-account-menu__link--more {
-  background-image: url(/assets/images/icon-chevron-right.svg);
-  background-repeat: no-repeat;
-  background-position: right 4px center;
-  background-size: 12px;
-}
-
-.js-enabled .hmrc-account-home--account--is-open,
-.js-enabled .is-smaller .hmrc-account-menu__link--more-expanded,
-.js-enabled .hmrc-account-menu__link--more {
-  background-image: url(/assets/images/icon-chevron-down.svg);
-  background-position: right 4px center;
-  background-size: 12px;
-}
 
 .is-smaller .hmrc-account-menu__main {
   padding: 0;
@@ -506,24 +490,14 @@ p,
   align-items: center;
 }
 
-/*Scrollable table container*/
-@media (max-width: 40.0625em) {
-  .scrollable-container {
-    position: relative;
-    overflow-x: scroll;
-    overflow-y: hidden;
-    white-space: nowrap;
-    max-width: 100%;
-  }
-
-  .item-name {
-    min-width: 150px;
-    text-wrap: auto;
-  }
-}
 
 .text-align-tax-free-amount {
   text-align: right;
+}
+.hmrc-card__heading a {
+    color: #1d70b8;
+    display: block;
+    position: relative;
 }
 
 @media (max-width: 40.0625em) {
@@ -531,14 +505,30 @@ p,
     text-align: left;
   }
 }
+a:hover .hmrc-card__chevron:before {
+  border-color: #003078;
+}
 
-@media (min-width: 40.0625em) {
-  @supports (margin: max(calc(0px))) {
-    .hmrc-user-research-banner {
-      .govuk-width-container {
-        margin-right: max(30px, calc(15px + env(safe-area-inset-right)));
-        margin-left: max(30px, calc(15px + env(safe-area-inset-left)));
-      }
-    }
-  }
+.hmrc-card__chevron--override {
+  padding-right: 60px;
+}
+
+.hmrc-card__chevron {
+  transform: translateY(0%);
+  background-color: currentColor;
+  pointer-events: none;
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 40'><path fill='black' d='M0 0h13l20 20-20 20H0l20-20z'/></svg>");
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: 11.55px 14px;
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 40'><path fill='black' d='M0 0h13l20 20-20 20H0l20-20z'/></svg>");
+  padding-right: 30px;
+  position: absolute;
+  height: 14px;
+  margin-top: 5px;
+}
+
+.custom-secondary-text{
+  //Below is black color with tint as 25
+  color: #484949;
 }

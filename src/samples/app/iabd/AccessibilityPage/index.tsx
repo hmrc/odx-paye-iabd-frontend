@@ -1,28 +1,35 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import AppHeader from '../../../../components/AppComponents/AppHeader';
 import AppFooter from '../../../../components/AppComponents/AppFooter';
 import { useTranslation } from 'react-i18next';
-// import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
 import MainWrapper from '../../../../components/BaseComponents/MainWrapper';
+import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
+import LanguageToggle from '../../../../components/AppComponents/LanguageToggle';
+import setPageTitle from '../../../../components/helpers/setPageTitleHelpers';
 
 export default function Accessibility() {
   const { t } = useTranslation();
-  // const { referrerURL, hmrcURL } = useHMRCExternalLinks();
+  const { referrerURL, hmrcURL } = useHMRCExternalLinks();
 
-  // const makeList = (listNumber: number, entries: number) => {
-  //   const output = [];
-  //   for (let i = 0; i < entries; i += 1) {
-  //     output.push(<li key={`${listNumber}${i}`}>{t(`ACCESSIBILITY_LIST_${listNumber}_${i}`)}</li>);
-  //   }
-  //   return output;
-  // };
+  const makeList = (listNumber: number, entries: number) => {
+    const output = [];
+    for (let i = 0; i < entries; i += 1) {
+      output.push(<li key={`${listNumber}${i}`}>{t(`ACCESSIBILITY_LIST_${listNumber}_${i}`)}</li>);
+    }
+    return output;
+  };
+
+  useEffect(() => {
+    setPageTitle();
+  }, [t]);
 
   return (
     <>
       <AppHeader />
       <div className='govuk-width-container'>
-        <MainWrapper title={t('ACCESSIBILITY', { lng: 'en' })}>
-          {/* <h1 className='govuk-heading-xl'>{t('ACCESSIBLITY_STATEMENT_FOR_CHB_SERVICE')}</h1>
+        <LanguageToggle />
+        <MainWrapper title={t('ACCESSIBLITY_STATEMENT_FOR_IABD_SERVICE', { lng: 'en' })}>
+          <h1 className='govuk-heading-xl'>{t('ACCESSIBLITY_STATEMENT_FOR_IABD_SERVICE')}</h1>
           <p className='govuk-body-l'>{t('THIS_AS_EXPLAINS_HOW')}</p>
           <p className='govuk-body'>
             {t('THIS_SERVICE_IS_A_PART_GOVUK_WEBSITE')}
@@ -36,16 +43,8 @@ export default function Accessibility() {
             </a>
             .
           </p>
-          <p className='govuk-body'>
-            {t('THIS_PAGE_CONTAINS_INFO_ABOUT_CHB_SERVICE')}{' '}
-            https://www.tax.service.gov.uk/fill-online/claim-child-benefit.
-          </p>
-
+          <p className='govuk-body'>{t('THIS_PAGE_CONTAINS_INFO_ABOUT_PAYE_SERVICE')} </p>
           <h2 className='govuk-heading-l'>{t('USING_THIS_SERVICE')}</h2>
-          <p className='govuk-body'>
-            {t('USE_THIS_FORM_TO_CLAIM')}
-            {t('USE_THIS_FORM_TO_CLAIM_CONTD')}.
-          </p>
           <p className='govuk-body'>{t('THIS_IS_RUN_BY_HMRC')}</p>
           <ul className='govuk-list govuk-list--bullet'>{makeList(1, 5)}</ul>
           <p className='govuk-body'>{t('WE_HAVE_MADE_TEXTS_SIMPLER')}</p>
@@ -96,7 +95,7 @@ export default function Accessibility() {
             {t('WE_ARE_ALWAYS_LOOKING_TO_IMPROVE')}{' '}
             <a
               className='govuk-link'
-              href={`${hmrcURL}contact/accessibility?service=463&referrerUrl=${referrerURL}`}
+              href={`${hmrcURL}contact/accessibility?service=IABD&referrerUrl=${referrerURL}`}
               target='_blank'
               rel='noreferrer noopener'
             >
@@ -106,8 +105,9 @@ export default function Accessibility() {
           </p>
 
           <h2 className='govuk-heading-l'>{t('IF_YOU_ARE_NOT_HAPPY')}</h2>
+          <p className='govuk-body'>{t('EHRC_ENFORCES_ACCESSIBILITY_REGULATIONS')}</p>
           <p className='govuk-body'>
-            {t('EHRC_ENFORCES_ACCESSIBILITY_REGULATIONS')}
+            {t('IF_YOU_ARE_NOT_HAPPY_WITH_OUR_RESPONSE')}
             <a
               className='govuk-link'
               href='https://www.equalityadvisoryservice.com/'
@@ -139,30 +139,18 @@ export default function Accessibility() {
               target='_blank'
               rel='noreferrer noopener'
             >
-              {t('HOW_TO_GET_EXTRA_SUPPORT')} {t('OPENS_IN_NEW_TAB')}.
+              {t('HOW_TO_GET_EXTRA_SUPPORT')} {t('OPENS_IN_NEW_TAB')}
             </a>
+            .
           </p>
 
           <h2 className='govuk-heading-l'>{t('TECHNICAL_INFO_ABOUT_THIS_SERVICE')}</h2>
           <p className='govuk-body'>{t('HMRC_IS_COMMITTED_TO_MAKING_THIS_ACCESSIBLE')}</p>
-          <p className='govuk-body'>
-            {t('SERVICE_IS_NONCOMPLIANT')}&nbsp;
-            <a
-              className='govuk-link'
-              href='https://www.w3.org/TR/WCAG22/'
-              target='_blank'
-              rel='noreferrer noopener'
-            >
-              {t('WEB_CONTENT_ACCESSIBILITY_VERSION')} {t('OPENS_IN_NEW_TAB')}
-            </a>
-            &nbsp;
-            {t('DUE_TO_THESE_NONCOMPLIANCES')}
-          </p>
           <p className='govuk-body'>{t('IT_HAS_NOT_BEEN_TESTED')}</p>
 
           <h2 className='govuk-heading-l'>{t('HOW_WE_TESTED_THIS')}</h2>
-          <p className='govuk-body'>{t('THIS_SERVICE_HAS_NOT_BEEN_TESTED')}</p> */}
-          <p className='govuk-body'>{t('ACCESSIBILITY')}</p>
+          <p className='govuk-body'>{t('THIS_SERVICE_HAS_NOT_BEEN_TESTED')}</p>
+          <p className='govuk-body'>{t('THIS_PAGE_WAS_PREPARED_ON_4_OCTOBER_2024')}</p>
         </MainWrapper>
       </div>
       <AppFooter />

@@ -35,13 +35,19 @@ describe('Deduction hint text behaviour', () => {
       it('Then the untaxed savings interest description is displayed', () => {
         renderComponent('untaxedsavingsinterest');
 
-        expect(
-          screen.getByText('UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION')
-        ).toBeInTheDocument();
+        expect(screen.getByText('UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION')).toBeInTheDocument();
 
-        expect(tMock).toHaveBeenCalledWith(
-          'UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION'
-        );
+        expect(tMock).toHaveBeenCalledWith('UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION');
+      });
+    });
+
+    describe('When the explainer page is "aboutuntaxedsavingsinterest"', () => {
+      it('Then the untaxed savings interest description is displayed', () => {
+        renderComponent('aboutuntaxedsavingsinterest');
+
+        expect(screen.getByText('UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION')).toBeInTheDocument();
+
+        expect(tMock).toHaveBeenCalledWith('UNTAXED_SAVINGS_INTEREST.UNTAXED_SAVINGS_INTEREST_LINK_DESCRIPTION');
       });
     });
 

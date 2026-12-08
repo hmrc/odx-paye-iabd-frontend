@@ -5,14 +5,13 @@ const login = async page => {
   // Log all redirect URLs
   page.on('response', response => {
     if (response.status() >= 300 && response.status() < 400) {
-      console.log('Redirected to:', response.headers.location); // eslint-disable-line no-console
+      console.log('Redirected to:', response.headers.location);
     }
   });
   // Wait for the final URL
   await page.waitForURL(/https:\/\/test-www\.tax\.service\.gov\.uk\/api-test-login\//);
   // Fill in username and password fields
   await page.fill('#userId', config.apps.paye.iabd.username);
-  await page.fill('#password', config.apps.paye.iabd.password);
   // Click the "Sign in" button
   await page.click('#submit');
   // Wait for navigation to happen after login

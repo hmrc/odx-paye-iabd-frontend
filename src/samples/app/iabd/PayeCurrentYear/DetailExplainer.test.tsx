@@ -1,31 +1,32 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import DetailExplainer from './DetailExplainer';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
 import { renderHook } from '@testing-library/react-hooks';
 import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
+import { mockNavigate } from '../../../../../tests/mocks/routerMocks';
+import renderWithRouter from '../../../../../tests/utils/renderWithRouter';
 
-const mockUseServiceShuttered = require('../../../../components/helpers/hooks/useServiceShuttered');
-
-jest.mock('../../../../components/helpers/hooks/useServiceShuttered', () => jest.fn());
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate
+}));
 jest.mock('../../../../components/helpers/setPageTitleHelpers', () => jest.fn());
 jest.mock('../../../../components/helpers/utils', () => ({
   scrollToTop: jest.fn()
 }));
 jest.mock('./CatDPages/DividendTax', () => jest.fn(() => <div>DividendTax Component</div>));
-jest.mock('./CatDPages/PersonalPensionPay', () =>
-  jest.fn(() => <div>PersonalPensionPay Component</div>)
-);
+jest.mock('./CatDPages/PersonalPensionPay', () => jest.fn(() => <div>PersonalPensionPay Component</div>));
 jest.mock('./CatDPages/BenefitKind', () => jest.fn(() => <div>BenefitKind Component</div>));
 
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
   getSdkConfig: jest.fn()
 }));
+
 describe('DetailExplainer', () => {
   const mockRedirectToViewTimelineDetailsPage = jest.fn();
 
   beforeEach(async () => {
-    mockUseServiceShuttered.mockReturnValue(false);
     jest.clearAllMocks();
 
     mockGetSdkConfigWithBasepath();
@@ -37,31 +38,26 @@ describe('DetailExplainer', () => {
   });
 
   it('renders the correct component based on the componentName prop', () => {
-    const { rerender } = render(
-      <DetailExplainer
-        componentName='DividendTax'
-        redirectToViewTimelineDetailsPage={mockRedirectToViewTimelineDetailsPage}
-      />
+    const { rerender } = renderWithRouter(
+      <DetailExplainer componentName='DividendTax' redirectToViewTimelineDetailsPage={mockRedirectToViewTimelineDetailsPage} />
     );
 
     expect(screen.getByText('DividendTax Component')).toBeInTheDocument();
 
-    rerender(
-      <DetailExplainer
-        componentName='PersonalPensionPay'
-        redirectToViewTimelineDetailsPage={mockRedirectToViewTimelineDetailsPage}
-      />
-    );
+    rerender(<DetailExplainer componentName='PersonalPensionPay' redirectToViewTimelineDetailsPage={mockRedirectToViewTimelineDetailsPage} />);
 
     expect(screen.getByText('PersonalPensionPay Component')).toBeInTheDocument();
 
-    rerender(
-      <DetailExplainer
-        componentName='BenefitKind'
-        redirectToViewTimelineDetailsPage={mockRedirectToViewTimelineDetailsPage}
-      />
-    );
+    rerender(<DetailExplainer componentName='BenefitKind' redirectToViewTimelineDetailsPage={mockRedirectToViewTimelineDetailsPage} />);
 
     expect(screen.getByText('BenefitKind Component')).toBeInTheDocument();
+  });
+
+  it('navigates back when clicking the back link', () => {
+    renderWithRouter(<DetailExplainer componentName='DividendTax' redirectToViewTimelineDetailsPage={jest.fn()} />);
+
+    fireEvent.click(screen.getByText('Back'));
+
+    expect(mockNavigate).toHaveBeenCalledWith(-1);
   });
 });

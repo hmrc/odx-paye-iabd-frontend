@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import DateFormatter from '@pega/react-sdk-components/lib/components/helpers/formatters/Date';
 import Button from '../../../components/BaseComponents/Button/Button';
 import PropTypes from 'prop-types';
-import { scrollToTop, GBdate, getServiceShutteredStatus } from '../../helpers/utils';
+import { scrollToTop, GBdate } from '../../helpers/utils';
 import { useTranslation } from 'react-i18next';
 import WarningText from '../../BaseComponents/WarningText/WarningText';
 
 declare const PCore: any;
 
 export default function ClaimsList(props) {
-  const { thePConn, data, title, rowClickAction, buttonContent, caseId, checkShuttered } = props;
+  const { thePConn, data, title, rowClickAction, buttonContent, caseId } = props;
   const { t } = useTranslation();
   const [claims, setClaims] = useState([]);
   const statusMapping = status => {
@@ -34,9 +34,7 @@ export default function ClaimsList(props) {
 
   const containerManger = thePConn.getContainerManager();
   const resetContainer = () => {
-    const context = PCore.getContainerUtils().getActiveContainerItemName(
-      `${PCore.getConstants().APP.APP}/primary`
-    );
+    const context = PCore.getContainerUtils().getActiveContainerItemName(`${PCore.getConstants().APP.APP}/primary`);
     containerManger.resetContainers({
       context: 'app',
       name: 'primary',
@@ -58,18 +56,13 @@ export default function ClaimsList(props) {
         .then(() => {
           scrollToTop();
         })
-        .catch((err: Error) => console.log('Error : ', err)); // eslint-disable-line no-console
+        .catch((err: Error) => console.log('Error : ', err));
     } else if (rowClickAction === 'OpenCase') {
-      const status = await getServiceShutteredStatus();
-      if (status) {
-        checkShuttered(status);
-      } else {
-        PCore.getMashupApi()
-          .openCase(pzInsKey, target, { pageName: 'SummaryClaim' })
-          .then(() => {
-            scrollToTop();
-          });
-      }
+      PCore.getMashupApi()
+        .openCase(pzInsKey, target, { pageName: 'SummaryClaim' })
+        .then(() => {
+          scrollToTop();
+        });
     }
   }
 
@@ -130,18 +123,14 @@ export default function ClaimsList(props) {
     return claimItem.children.map((child, index) => (
       <dl className='govuk-summary-list' key={child.firstName}>
         <div className='govuk-summary-list__row govuk-summary-list__row--no-border'>
-          <dt className='govuk-summary-list__key govuk-!-width-one-third govuk-!-padding-bottom-0'>
-            {t('CHILD_NAME')}
-          </dt>
+          <dt className='govuk-summary-list__key govuk-!-width-one-third govuk-!-padding-bottom-0'>{t('CHILD_NAME')}</dt>
           <dd className='govuk-summary-list__value govuk-!-width-one-third govuk-!-padding-bottom-0'>
             {child.firstName} {child.lastName}
           </dd>
           <dd className='govuk-summary-list__actions govuk-!-width-one-third govuk-!-padding-bottom-0'>
             {/* If this is the first entry add the status */}
             {index === 0 ? (
-              <strong className={`govuk-tag govuk-tag--${claimItem.status.tagColour}`}>
-                {claimItem.status.text}
-              </strong>
+              <strong className={`govuk-tag govuk-tag--${claimItem.status.tagColour}`}>{claimItem.status.text}</strong>
             ) : (
               <span className='govuk-visually-hidden'>No action</span>
             )}
@@ -149,12 +138,8 @@ export default function ClaimsList(props) {
         </div>
         {child.dob && (
           <div className='govuk-summary-list__row govuk-summary-list__row--no-border'>
-            <dt className='govuk-summary-list__key govuk-!-width-one-third govuk-!-padding-bottom-0'>
-              {t('DATE_OF_BIRTH')}
-            </dt>
-            <dd className='govuk-summary-list__value govuk-!-width-one-third govuk-!-padding-bottom-0'>
-              {child.dob}
-            </dd>
+            <dt className='govuk-summary-list__key govuk-!-width-one-third govuk-!-padding-bottom-0'>{t('DATE_OF_BIRTH')}</dt>
+            <dd className='govuk-summary-list__value govuk-!-width-one-third govuk-!-padding-bottom-0'>{child.dob}</dd>
           </div>
         )}
       </dl>
@@ -167,11 +152,9 @@ export default function ClaimsList(props) {
 
       {claims.map(claimItem => (
         <React.Fragment key={claimItem.claimRef}>
-          {!caseId?.includes(claimItem.claimRef) &&
-            (claimItem?.status?.text === 'In Progress' ||
-              claimItem?.status?.text === 'AR WAITH') && (
-              <WarningText date={claimItem?.dateUpdated} />
-            )}
+          {!caseId?.includes(claimItem.claimRef) && (claimItem?.status?.text === 'In Progress' || claimItem?.status?.text === 'AR WAITH') && (
+            <WarningText date={claimItem?.dateUpdated} />
+          )}
 
           {claimItem.childrenAdded && <h3 className='govuk-heading-m'>{t('CHILDREN_ADDED')}</h3>}
 
@@ -179,27 +162,18 @@ export default function ClaimsList(props) {
 
           <dl className='govuk-summary-list'>
             <div className='govuk-summary-list__row govuk-summary-list__row--no-border'>
-              <dt className='govuk-summary-list__key govuk-!-width-one-third'>
-                {t('CREATED_DATE')}
-              </dt>
-              <dd className='govuk-summary-list__value govuk-!-width-one-third'>
-                {claimItem.dateCreated}
-              </dd>
+              <dt className='govuk-summary-list__key govuk-!-width-one-third'>{t('CREATED_DATE')}</dt>
+              <dd className='govuk-summary-list__value govuk-!-width-one-third'>{claimItem.dateCreated}</dd>
               <dd className='govuk-summary-list__actions govuk-!-width-one-third'>
                 {!claimItem.childrenAdded && (
-                  <strong className={`govuk-tag govuk-tag--${claimItem.status.tagColour}`}>
-                    {claimItem.status.text}
-                  </strong>
+                  <strong className={`govuk-tag govuk-tag--${claimItem.status.tagColour}`}>{claimItem.status.text}</strong>
                 )}
               </dd>
             </div>
           </dl>
 
           {claimItem.actionButton}
-          <hr
-            className='govuk-section-break govuk-section-break--xl govuk-section-break--visible'
-            aria-hidden='true'
-          ></hr>
+          <hr className='govuk-section-break govuk-section-break--xl govuk-section-break--visible' aria-hidden='true'></hr>
         </React.Fragment>
       ))}
     </>

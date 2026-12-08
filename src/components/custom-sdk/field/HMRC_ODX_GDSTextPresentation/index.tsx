@@ -16,7 +16,7 @@ interface HmrcOdxGdsTextPresentationProps extends PConnFieldProps {
   displayOrder?: any;
   name?: any;
   hiddenText?: any;
-  ShowChangeLink?: Boolean;
+  ShowChangeLink?: boolean;
 }
 
 export default function HmrcOdxGdsTextPresentation(props: HmrcOdxGdsTextPresentationProps) {

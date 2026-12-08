@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import useHMRCExternalLinks from '../../helpers/hooks/HMRCExternalLinks';
+import { Link, PhaseBanner } from 'hmrc-gds-react-components';
 
 const BetaBanner = ({ title }) => {
   const { referrerURL, hmrcURL } = useHMRCExternalLinks();
@@ -8,25 +9,24 @@ const BetaBanner = ({ title }) => {
 
   return (
     <>
-      <div className='govuk-phase-banner'>
-        <p className='govuk-phase-banner__content'>
-          <strong className='govuk-tag govuk-phase-banner__content__tag'>{t('BETA')}</strong>
-          <span className='govuk-phase-banner__text'>
-            {t('THIS_IS_A_NEW_SERVICE')}
-            <a
-              className='govuk-link'
-              target='_blank'
-              rel='noreferrer noopener'
-              href={`${hmrcURL}${requestURI}`}
-              data-tracking-type='Outbound'
-              data-tracking-target={`Feedback <${title}> </${requestURI}>`}
-            >
-              {t('GIVE_YOUR_FEEDBACK')}
-            </a>
-            .
-          </span>
-        </p>
-      </div>
+      <PhaseBanner.Root>
+        <PhaseBanner.Tag>{t('BETA')}</PhaseBanner.Tag>
+        <PhaseBanner.Text>
+          {t('THIS_IS_A_NEW_SERVICE')}
+          <Link
+            opensInNewTab
+            href={`${hmrcURL}${requestURI}`}
+            target='_blank'
+            rel='noreferrer noopener'
+            data-tracking-type='Outbound'
+            data-tracking-target={`Feedback <${title}> </${requestURI}>`}
+          >
+            {t('GIVE_YOUR_FEEDBACK')}
+          </Link>
+          .
+        </PhaseBanner.Text>
+      </PhaseBanner.Root>
+
       <div className='govuk-!-padding-bottom-6'></div>
     </>
   );

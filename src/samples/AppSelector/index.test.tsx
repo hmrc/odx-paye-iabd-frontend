@@ -21,6 +21,15 @@ jest.mock('../../components/HOC/ProtectedRoute', () => ({ component: Component }
 ));
 
 describe('AppSelector', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'performance', {
+      value: {
+        getEntriesByType: jest.fn(() => [])
+      },
+      writable: true
+    });
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
   });

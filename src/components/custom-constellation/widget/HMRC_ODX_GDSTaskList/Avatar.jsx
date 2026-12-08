@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/rules-of-hooks */
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Avatar as CosmosAvatar } from '@pega/cosmos-react-core';
@@ -33,9 +32,7 @@ function Avatar(props) {
   }, []);
 
   if (showStatus) {
-    const currentState = PCore.getMessagingServiceManager()
-      .getUserPresence()
-      .getUserState(userIdentifier);
+    const currentState = PCore.getMessagingServiceManager().getUserPresence().getUserState(userIdentifier);
     const [userState, setUserState] = useState(currentState === 'online' ? 'active' : 'inactive');
 
     const handleUserStateChange = ({ state }) => {
@@ -43,9 +40,7 @@ function Avatar(props) {
     };
 
     useEffect(() => {
-      const subId = PCore.getMessagingServiceManager()
-        .getUserPresence()
-        .subscribe(userIdentifier, handleUserStateChange);
+      const subId = PCore.getMessagingServiceManager().getUserPresence().subscribe(userIdentifier, handleUserStateChange);
 
       return function cleanup() {
         PCore.getMessagingServiceManager().getUserPresence().unsubscribe(userIdentifier, subId);

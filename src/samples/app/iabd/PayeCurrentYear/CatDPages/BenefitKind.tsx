@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { appendLangParam } from '../../../../../components/helpers/utils';
 
 export default function BenefitKind() {
   const { t } = useTranslation();
@@ -12,10 +13,10 @@ export default function BenefitKind() {
       <p className='govuk-body'>
         {t('YOU_CAN_FIND_MORE_INFO_BENEFIT_KIND')}{' '}
         <a
-          href='https://www.gov.uk/tax-company-benefits'
+          href={appendLangParam('https://www.gov.uk/tax-company-benefits')}
           target='_blank'
           data-tracking-type='Outbound'
-          data-tracking-target={`${t('THE_GUIDANCE_ON_TAX_COMPANY_BENEFITS')} https://www.gov.uk/tax-company-benefits`}
+          data-tracking-target='https://www.gov.uk/tax-company-benefits'
           className='govuk-link'
           rel='noreferrer noopener'
         >

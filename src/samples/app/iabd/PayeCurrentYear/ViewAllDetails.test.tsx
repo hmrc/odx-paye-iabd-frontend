@@ -1,13 +1,19 @@
-import React from 'react';
-import { render, screen, cleanup } from '@testing-library/react';
+import { screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ViewAllDetails from './ViewAllDetails';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 import { renderHook } from '@testing-library/react-hooks';
 import { AnalyticsConfigProvider } from 'hmrc-odx-features-and-functions';
+import { mockNavigate } from '../../../../../tests/mocks/routerMocks';
+import renderWithRouter from '../../../../../tests/utils/renderWithRouter';
+
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate
+}));
 
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
   getSdkConfig: jest.fn()
@@ -103,6 +109,7 @@ describe('ViewAllDetails Component', () => {
 
   let t;
   const beginIntrruptionPage = jest.fn();
+  const beginUpdateEstimatedTaxableIncomePage = jest.fn();
   const handleNavClick = jest.fn();
   const handleUnderstandYourTaxCodeClick = jest.fn();
   const mockApiCallback = jest.fn();
@@ -128,13 +135,14 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
 
     await act(async () => {
       t.result.current.i18n?.changeLanguage('en');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -164,12 +172,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('en');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -203,12 +212,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('en');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -238,12 +248,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('en');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -274,12 +285,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('cy');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -310,12 +322,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('cy');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -362,12 +375,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('en');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -405,12 +419,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('en');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />
@@ -431,12 +446,13 @@ describe('ViewAllDetails Component', () => {
       redirectCurrentYearPage,
       handleLinkClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleNavClick,
       handleUnderstandYourTaxCodeClick
     };
     await act(async () => {
       t.result.current.i18n.changeLanguage('en');
-      render(
+      renderWithRouter(
         <I18nextProvider i18n={t.result.current.i18n}>
           <AnalyticsConfigProvider apiCallback={mockApiCallback}>
             <ViewAllDetails {...viewAllDetailsProps} />

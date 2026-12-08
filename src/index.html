@@ -25,7 +25,6 @@
 
   <body class="govuk-template__body" tabindex="-1">
     <noscript>
-
       <a href="#main-content" class="govuk-skip-link" data-module="govuk-skip-link"
         >Skip to main content</a
       >
@@ -64,25 +63,28 @@
                 This is a new service. Help us improve it and
                 <a
                   class="govuk-link"
+                  target="_blank"
                   href="https://www.tax.service.gov.uk/contact/beta-feedback?service=IABD&referrerUrl=https://account.hmrc.gov.uk/paye/iabd/"
                 >
                   give your feedback (opens in new tab)</a
                 >
+                .
               </span>
             </p>
           </div>
-           <nav class="hmrc-language-select" aria-label="Language switcher">
-          <ul class="hmrc-language-select__list">
-            <li class="hmrc-language-select__list-item">
-              <span aria-current="true">English</span>
-            </li>
-            <li class="hmrc-language-select__list-item">
-              <a href="welsh.html" hreflang="cy" lang="cy" rel="alternate" class="govuk-link"><span
-                  class="govuk-visually-hidden">Newid yr iaith ir Gymraeg</span><span
-                  aria-hidden="true">Cymraeg</span></a>
-            </li>
-          </ul>
-        </nav>
+          <nav class="hmrc-language-select" aria-label="Language switcher">
+            <ul class="hmrc-language-select__list">
+              <li class="hmrc-language-select__list-item">
+                <span aria-current="true">English</span>
+              </li>
+              <li class="hmrc-language-select__list-item">
+                <a href="welsh.html" hreflang="cy" lang="cy" rel="alternate" class="govuk-link"
+                  ><span class="govuk-visually-hidden">Newid yr iaith ir Gymraeg</span
+                  ><span aria-hidden="true">Cymraeg</span></a
+                >
+              </li>
+            </ul>
+          </nav>
           <div class="govuk-main-wrapper" id="main-content">
             <div class="govuk-grid-row">
               <div class="govuk-grid-column-two-thirds">
@@ -237,8 +239,10 @@
                   <a
                     class="govuk-footer__link"
                     href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
-                    rel="license"
-                    >Open Government Licence v3.0</a
+                    target="_blank"
+                    rel="noreferrer noopener license"
+                    >Open Government Licence v3.0<span class="govuk-visually-hidden">(opens in new tab)</span>
+                  </a
                   >, except where otherwise stated</span
                 >
               </div>
@@ -257,8 +261,6 @@
           </div>
         </footer>
       </div>
-
-
     </noscript>
     <!-- React Router will put content in "outlet" -->
     <div id="outlet" class="govuk-font-global"></div>

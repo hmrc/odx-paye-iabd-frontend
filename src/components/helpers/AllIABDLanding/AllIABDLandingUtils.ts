@@ -17,5 +17,5 @@ export const getKey = (item: { Content: TESObject[] }) => {
 };
 
 export const getEnglishContent = (contents: TESObject[]): TESObject | undefined => {
-  return contents?.find(content => content.Language.toUpperCase() === "EN");
+  return contents?.find(content => content.Language.toUpperCase() === 'EN');
 };

@@ -1,4 +1,3 @@
-/* eslint-disable no-nested-ternary */
 import { Fragment } from 'react';
 import { DateTimeDisplay, Card, CardHeader, CardContent, Flex } from '@pega/cosmos-react-core';
 import PropTypes from 'prop-types';
@@ -42,12 +41,7 @@ export default function HmrcOdxGdsTaskList(props) {
         <CardHeader>{title}</CardHeader>
         <CardContent>
           <Flex container={{ direction: 'row' }}>
-            <Operator
-              label={hideLabel ? null : _label}
-              name={user.userName}
-              id={user.userId}
-              getPConnect={getPConnect}
-            />
+            <Operator label={hideLabel ? null : _label} name={user.userName} id={user.userId} getPConnect={getPConnect} />
 
             {dateTimeValue && (
               <Fragment>

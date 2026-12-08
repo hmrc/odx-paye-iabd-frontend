@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { appendLangParam } from '../../../../../components/helpers/utils';
 
 export default function DividendTax() {
   const { t } = useTranslation();
@@ -13,9 +14,9 @@ export default function DividendTax() {
       <p className='govuk-body'>
         {t('YOUC_CAN_FIND_MORE_INFO_DIVIDENDS')}
         <a
-          href='https://www.gov.uk/tax-on-dividends'
+          href={appendLangParam('https://www.gov.uk/tax-on-dividends')}
           data-tracking-type='Outbound'
-          data-tracking-target={`${t('THE_GUIDANCE_ON_TAX_DIVIDENDS')} https://www.gov.uk/tax-on-dividends`}
+          data-tracking-target='https://www.gov.uk/tax-on-dividends'
           target='_blank'
           rel='noreferrer noopener'
           className='govuk-link'

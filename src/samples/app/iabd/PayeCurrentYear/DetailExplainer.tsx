@@ -5,9 +5,6 @@ import { scrollToTop } from '../../../../components/helpers/utils';
 
 import setPageTitle from '../../../../components/helpers/setPageTitleHelpers';
 import i18next from 'i18next';
-import LoadingWrapper from '../../../../components/helpers/LoadingSpinner/LoadingWrapper';
-import ShutteredServiceWrapper from '../../../../components/AppComponents/ShutterService/ShutteredServiceWrapper';
-import useServiceShuttered from '../../../../components/helpers/hooks/useServiceShuttered';
 import DividendTax from './CatDPages/DividendTax';
 import PersonalPensionPay from './CatDPages/PersonalPensionPay';
 import BenefitKind from './CatDPages/BenefitKind';
@@ -16,6 +13,7 @@ import BPATransferred from './CatDPages/BPATransferred';
 import BPAReceived from './CatDPages/BPAReceived';
 import NonCodedIncome from './CatDPages/NonCodedIncome';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
 interface DetailExplainerProps {
   componentName: string;
@@ -35,12 +33,9 @@ const componentMap: Record<string, { Component: React.FC; titleKey: string }> = 
   BPAReceived: { Component: BPAReceived, titleKey: 'WHAT_IS_BPA_RECEIVED' }
 };
 
-const DetailExplainer = ({
-  componentName,
-  redirectToViewTimelineDetailsPage
-}: DetailExplainerProps) => {
+const DetailExplainer = ({ componentName }: DetailExplainerProps) => {
+  const navigate = useNavigate();
   const { t } = useTranslation();
-  const {serviceShuttered, isLoading} = useServiceShuttered();
 
   useEffect(() => {
     setPageTitle();
@@ -50,31 +45,24 @@ const DetailExplainer = ({
   const { Component: SelectedComponent, titleKey } = componentMap[componentName] ?? {};
 
   return (
-    <ShutteredServiceWrapper serviceIsShuttered={serviceShuttered}>
-      <LoadingWrapper
-            pageIsLoading={isLoading}
-            spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}
-          >
-        <>
-          <Button
-            variant='backlink'
-            onClick={e => {
-              e.preventDefault();
-              redirectToViewTimelineDetailsPage();
-            }}
-            key='detailExplainerBacklink'
-            attributes={{ type: 'link' }}
-          />
-          <MainWrapperFull title={t(titleKey, { lng: 'en' })}>
-            <div className='govuk-grid-row'>
-              <div className='govuk-grid-column-two-thirds'>
-                <SelectedComponent />
-              </div>
-            </div>
-          </MainWrapperFull>
-        </>
-      </LoadingWrapper>
-    </ShutteredServiceWrapper>
+    <>
+      <Button
+        variant='backlink'
+        onClick={e => {
+          e.preventDefault();
+          navigate(-1);
+        }}
+        key='detailExplainerBacklink'
+        attributes={{ type: 'link' }}
+      />
+      <MainWrapperFull title={t(titleKey, { lng: 'en' })}>
+        <div className='govuk-grid-row'>
+          <div className='govuk-grid-column-two-thirds'>
+            <SelectedComponent />
+          </div>
+        </div>
+      </MainWrapperFull>
+    </>
   );
 };
 

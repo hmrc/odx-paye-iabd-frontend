@@ -15,7 +15,7 @@ export default function CategoryD10() {
           rel='noreferrer noopener'
           className='govuk-link'
           data-tracking-type='Outbound'
-          data-tracking-target={`${t('THE_GUIDANCE_ON_HIGH_INCOME_CHILD_BENEFIT_CHARGE')} https://www.gov.uk/child-benefit-tax-charge`}
+          data-tracking-target='https://www.gov.uk/child-benefit-tax-charge'
         >
           {t('THE_GUIDANCE_ON_HIGH_INCOME_CHILD_BENEFIT_CHARGE')}
         </a>

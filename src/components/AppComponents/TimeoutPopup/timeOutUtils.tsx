@@ -9,10 +9,8 @@ let milisecondsTilWarning = 780 * 1000;
 
 export const settingTimer = async (): Promise<void> => {
   const sdkConfig = await getSdkConfig();
-  if (sdkConfig.timeoutConfig.secondsTilWarning)
-    milisecondsTilWarning = sdkConfig.timeoutConfig.secondsTilWarning * 1000;
-  if (sdkConfig.timeoutConfig.secondsTilLogout)
-    milisecondsTilSignout = sdkConfig.timeoutConfig.secondsTilLogout * 1000;
+  if (sdkConfig.timeoutConfig.secondsTilWarning) milisecondsTilWarning = sdkConfig.timeoutConfig.secondsTilWarning * 1000;
+  if (sdkConfig.timeoutConfig.secondsTilLogout) milisecondsTilSignout = sdkConfig.timeoutConfig.secondsTilLogout * 1000;
 };
 
 let applicationTimeout = null;
@@ -38,15 +36,13 @@ export const initTimeout = async (setShowTimeoutModal: Dispatch<SetStateAction<b
   }, milisecondsTilWarning);
 };
 
-export function staySignedIn(
-  setShowTimeoutModal: Dispatch<SetStateAction<boolean>>,
-  refreshSignin = true
-) {
+export function staySignedIn(setShowTimeoutModal: Dispatch<SetStateAction<boolean>>, refreshSignin = true) {
+  if (typeof PCore === 'undefined') return;
   if (refreshSignin) {
     try {
       PCore.getDataPageUtils().getPageDataAsync('D_PAYEDynamicConfig', 'root');
     } catch (error) {
-      console.error('Error refreshing sign-in:', error); // eslint-disable-line no-console
+      console.error('Error refreshing sign-in:', error);
     }
   }
   setShowTimeoutModal(false);

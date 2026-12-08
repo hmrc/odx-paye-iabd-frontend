@@ -1,103 +1,51 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback, MouseEvent } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { sdkIsLoggedIn, getSdkConfig } from '@pega/auth/lib/sdk-auth-manager';
+import { getSdkConfig } from '@pega/auth/lib/sdk-auth-manager';
 import AppHeader from '../../../components/AppComponents/AppHeader';
 import AppFooter from '../../../components/AppComponents/AppFooter';
-import PayeCurrentYear from './PayeCurrentYear/PayeCurrentYear';
-import LandingPage from './LandingPage';
-import InterruptionPage from './InterruptionPage/InterruptionPage';
-import AddEmpStartPage from './StartPage/AddEmpStartPage';
-import UpdateEmpStartPage from './StartPage/UpdateEmpStartPage';
-import AddPensionStartPage from './StartPage/AddPensionStartPage';
-import UpdatePensionStartPage from './StartPage/UpdatePensionStartPage';
 import setPageTitle from '../../../components/helpers/setPageTitleHelpers';
-import LatestEventsPage from './LatestEvents/LatestEventsPage';
 import TimeoutPopup from '../../../components/AppComponents/TimeoutPopup';
 import ServiceNotAvailable from '../../../components/AppComponents/ServiceNotAvailable';
 import { DetailsTypes } from './PayeCurrentYear/PayeCurrentYearTypes';
-import DelayedErrorMessage from './ErrorPage/delayedErrorMessage';
-import ErrorMessage from './ErrorPage/errorMessage';
-import SummaryPage from '../../../components/AppComponents/SummaryPage';
 import NavBar from '../../../components/helpers/navbar/navbar';
 import NavBarMobile from '../../../components/helpers/navbar/navbarMobile';
 import { useStartMashup } from '../../../reuseables/PegaSetup';
-import ViewAllDetails from './PayeCurrentYear/ViewAllDetails';
-import AllIABDLanding from './PayeCurrentYear/AllIABDLanding';
-import ViewTimelineDetails from './PayeCurrentYear/ViewTimelineDetails';
-import DetailExplainer from './PayeCurrentYear/DetailExplainer';
-import { TimeLineContentObj, TimeLineEvent } from '../../../reuseables/Types/TimeLineEvents';
-import { addDeviceIdCookie } from '../../../components/helpers/cookie';
-import { scrollToTop, triggerLogout } from '../../../components/helpers/utils';
-import {
-  staySignedIn,
-  settingTimer,
-  initTimeout
-} from '../../../components/AppComponents/TimeoutPopup/timeOutUtils';
-import { getServiceShutteredStatus } from '../../../components/helpers/utils';
-import UnderstandYourTaxCodePage from './PayeCurrentYear/UnderstandYourTaxCodePage';
-import WinterFuelExplainerPage from './PayeCurrentYear/WinterFuelExplainerPage';
-import UnderstandYourTaxForSpecialPage from './PayeCurrentYear/UnderstandYourTaxForSpecialPage';
-import UntaxedSavingsInterestPage from './PayeCurrentYear/UntaxedSavingsInterestPage';
+import { TimeLineEvent } from '../../../reuseables/Types/TimeLineEvents';
+import { appendLangParam, triggerLogout } from '../../../components/helpers/utils';
+import { staySignedIn, settingTimer, initTimeout } from '../../../components/AppComponents/TimeoutPopup/timeOutUtils';
 import { AnalyticsConfigProvider, AnalyticsPayload } from 'hmrc-odx-features-and-functions';
-import useServiceShuttered from '../../../components/helpers/hooks/useServiceShuttered';
 import LoadingWrapper from '../../../components/helpers/LoadingSpinner/LoadingWrapper';
-import ShutteredServiceWrapper from '../../../components/AppComponents/ShutterService/ShutteredServiceWrapper';
-import AnnualCodingTemplate from './AnnualCodingTemplate/AnnualCodingTemplate';
-import TaxCodeExplainerWFP from './PayeCurrentYear/WinterFuelPaymentPages/TaxCodeExplainerWFP';
-import ViewTimelineDetailsP2 from './PayeCurrentYear/P2Explainer';
+import PAYE_ROUTES from '../../AppSelector/payeRoutes';
+import useNavigationEffects from '../../../components/helpers/hooks/useNavigationEffects';
+import useCustomNavigate from '../../../components/helpers/hooks/useCustomNavigate';
+import { SHUTTER_DETECTED_EVENT } from '../../../components/helpers/shutterGuard';
+import { PageTemplate } from 'hmrc-gds-react-components';
 
 let milisecondsTilSignout = 115 * 1000;
-declare const PCore: any;
+const PRE_SHUTTER_ROUTE_KEY = 'preShutterRoute';
+
+export declare const PCore: any;
 
 export default function Iabd() {
-  const [showAddEmpStartPage, setShowAddEmpStartPage] = useState(false);
-  const [showInterruptionPage, setShowInterruptionPage] = useState(false);
-  const [showAddPensionStartPage, setShowAddPensionStartPage] = useState(false);
-  const [showUpdateEmpStartPage, setShowUpdateEmpStartPage] = useState(false);
-  const [showUpdatePensionStartPage, setShowUpdatePensionStartPage] = useState(false);
   const [showTimeoutModal, setShowTimeoutModal] = useState(false);
-
   const [employmentTaxData, setEmploymentTaxData] = useState(null);
   const [accessGroup, setAccessGroup] = useState<string>('');
-  const [showCreatedCase, setSowCreatedCase] = useState(false);
-  const [showCurrentYearPage, setShowCurrentYearPage] = useState(false);
-  const [showLatestEventsPage, setShowLatestEventsPage] = useState(false);
-  const [showAllIABDLandingPage, setShowAllIABDLandingPage] = useState(false);
-  const [showLandingPage, setShowLandingPage] = useState(false);
-  const [currentPage, setCurrentPage] = useState('LandingPage');
-  const [previousPage, setPreviousPage] = useState(null);
-  const [sourceAmount, setSourceAmount] = useState('');
   const [dynamicDisabledIABDDetails, setDynamicDisabledIABDDetails] = useState<boolean>(false);
-  const [employmentSequenceNumber, setEmploymentSequenceNumber] = useState(null);
   const [navClickHandler, setNavClickHandler] = useState(null);
-  const [caseTypeClicked, setCaseTypeClicked] = useState('');
-  const [pConn, setPconn] = useState(null);
   const [customerDetails, setCustomerDetails] = useState(null);
-  const [summaryPageContent, setSummaryPageContent] = useState<any>({
-    content: null,
-    title: null,
-    banner: null
-  });
   const [isMobileView, setIsMobileView] = useState(window.innerWidth <= 770);
 
-  const [details, setDetails] = useState(null);
-  const [isPCoreReady, setIsPCoreReady] = useState(false);
   const [annualCodingData, setAnnualCodingData] = useState(null);
   const [taxYearStartDate, setTaxYearStartDate] = useState('');
-  const [isLoading, setIsLoading] = useState(!isPCoreReady);
-  const [serviceIsShuttered, setServiceIsShuttered] = useState(false);
-  const currentLang = sessionStorage.getItem('rsdk_locale')?.slice(0, 2).toUpperCase() || 'EN';
-  const [annualCodingTemplateValue, setAnnualCodingTemplateValue] = useState('');
-  const [timelineDetails, setTimelineDetails] = useState<Partial<TimeLineEvent>>({});
-  const [eventType, setEventType] = useState('');
-  const [explainerComponentName, setExplainerComponentName] = useState('');
-  const [understandYourTaxDetails, setUnderstandYourTaxDetails] = useState(null);
-  const [comingFromPage, setComingFromPage] = useState(null);
-  const { serviceShuttered, isLoading: isShutteredServiceLoading } = useServiceShuttered();
-  const [annualCodingPageName, setAnnualCodingPageName] = useState('');
-  const { t } = useTranslation();
+  const [isLoading, setIsLoading] = useState(true);
 
-  const ref = useRef(null);
+  const { t } = useTranslation();
+  const location = useLocation();
+
+  useNavigationEffects(setShowTimeoutModal);
+  const goTo = useCustomNavigate();
+
   const handleResize = () => {
     setIsMobileView(window.innerWidth <= 770);
   };
@@ -109,6 +57,9 @@ export default function Iabd() {
     PensionEndLeavingPeriod: number;
     IncomeThresholdForWinterFuelPayment: number;
     NextTaxStartYear: number;
+    CurrentTaxYear: number;
+    SavingsInterestThreshold: string;
+    StartingRateForSavings: string;
   };
 
   const [dynamicIABDVals, setDynamicIABDVals] = useState<payeDynamicEmpPension>();
@@ -130,87 +81,43 @@ export default function Iabd() {
     setShowResolutionPage,
     caseId,
     serviceNotAvailable,
-    shutterServicePage,
-    assignmentPConnect,
     renderRootComponent,
-    rootProps
+    rootProps,
+    isPCoreReady,
+    citizenAuthFlag
   } = useStartMashup({
     appBacklinkProps: {},
     appNameHeader: featureID
   });
-
+  const isMci = citizenAuthFlag === 'MCI';
   useEffect(() => {
-    if (assignmentPConnect) {
-      setPconn(assignmentPConnect);
+    if (!isPCoreReady) {
+      return;
     }
-  }, [assignmentPConnect]);
+
+    const handleShutterDetected = () => {
+      if (location.pathname !== PAYE_ROUTES.SHUTTER) {
+        sessionStorage.setItem(PRE_SHUTTER_ROUTE_KEY, location.pathname);
+      }
+
+      setIsLoading(false); // Stop the application loading state before navigating to the shutter page.
+      goTo(PAYE_ROUTES.SHUTTER);
+    };
+
+    PCore.getPubSubUtils().subscribe(SHUTTER_DETECTED_EVENT, handleShutterDetected, 'showShutterPage');
+
+    return () => {
+      PCore.getPubSubUtils().unsubscribe(SHUTTER_DETECTED_EVENT, 'showShutterPage');
+    };
+  }, [goTo, isPCoreReady, location.pathname]);
 
   function resetAppDisplay() {
-    setShowAddEmpStartPage(false);
-    setShowInterruptionPage(false);
-    setShowAddPensionStartPage(false);
-    setShowUpdateEmpStartPage(false);
-    setShowUpdatePensionStartPage(false);
-    setShowLandingPage(false);
     setShowPega(false);
   }
 
-  function displayPega() {
-    setShowPega(true);
-  }
-
-  function displayUserPortal() {
-    resetAppDisplay();
-    setShowLandingPage(true);
-  }
-
-  function displayAddEmpStartPage() {
-    resetAppDisplay();
-    setShowAddEmpStartPage(true);
-    scrollToTop();
-  }
-
-  function displayInterruptionPage() {
-    resetAppDisplay();
-    setShowInterruptionPage(true);
-    scrollToTop();
-  }
-  function displayUpdateEmpStartPage() {
-    resetAppDisplay();
-    setShowUpdateEmpStartPage(true);
-    scrollToTop();
-  }
-
-  function displayAddPensionStartPage() {
-    resetAppDisplay();
-    setShowAddPensionStartPage(true);
-    scrollToTop();
-  }
-
-  function displayUpdatePensionStartPage() {
-    resetAppDisplay();
-    setShowUpdatePensionStartPage(true);
-    scrollToTop();
-  }
-
-  useEffect(() => {
-    if (showResolutionPage) {
-      resetAppDisplay();
-    }
-  }, [showResolutionPage]);
-
   useEffect(() => {
     setPageTitle();
-  }, [
-    showInterruptionPage,
-    showAddEmpStartPage,
-    showUpdateEmpStartPage,
-    showAddPensionStartPage,
-    setShowUpdatePensionStartPage,
-    showLandingPage,
-    showPega,
-    shutterServicePage
-  ]);
+  }, [showPega, location.pathname]);
 
   // Function to force re-render the pega Root component
   const forceRefreshRootComponent = () => {
@@ -219,79 +126,32 @@ export default function Iabd() {
 
   useEffect(() => {
     if (Object.keys(rootProps).length) {
-      PCore.getPubSubUtils().subscribe(
-        'forceRefreshRootComponent',
-        forceRefreshRootComponent,
-        'forceRefreshRootComponent'
-      );
+      PCore.getPubSubUtils().subscribe('forceRefreshRootComponent', forceRefreshRootComponent, 'forceRefreshRootComponent');
     }
     return () => {
       PCore?.getPubSubUtils().unsubscribe('forceRefreshRootComponent', 'forceRefreshRootComponent');
     };
   }, [rootProps]);
 
-  async function createCase(caseType) {
-    displayPega();
-    setSowCreatedCase(true);
-    const currentEmpList = employmentTaxData.Customer.TaxSummaryList[0].CurrentEmploymentList;
-    const currentPenList = employmentTaxData.Customer.TaxSummaryList[0].CurrentPensionList;
-
-    function filterList(list) {
-      return list.map(emp => ({
-        AssignedTaxCode: emp.AssignedTaxCode,
-        EmployerName: emp.EmployerName,
-        EstimatedPay: emp.EstimatedPay,
-        PAYENumber: emp.PAYENumber,
-        PayRollID: emp.PayRollID,
-        StartDate: emp.StartDate
-      }));
-    }
-
-    const filteredEmploymentList = currentEmpList?.length > 0 ? filterList(currentEmpList) : [];
-    const filteredPensionList = currentPenList?.length > 0 ? filterList(currentPenList) : [];
-
-    const startingFields = {
-      ...(caseType === 'updateEmployee' && { CurrentEmploymentList: filteredEmploymentList }),
-      ...(caseType === 'updatePension' && { CurrentPensionList: filteredPensionList }),
-      NotificationLanguage: sessionStorage.getItem('rsdk_locale')?.slice(0, 2) || 'en'
-    };
-
-    const caseTypes = {
-      addEmployee: 'HMRC-PAYE-Work-IABD-MissingEmp',
-      updateEmployee: 'HMRC-PAYE-Work-IABD-UpdateEmpLeavingDate',
-      addPension: 'HMRC-PAYE-Work-IABD-AddPension',
-      updatePension: 'HMRC-PAYE-Work-IABD-RemovePension'
-    };
-
-    const openCaseID = caseTypes[caseType];
-    if (openCaseID) {
-      await PCore.getMashupApi().createCase(openCaseID, PCore.getConstants().APP.APP, {
-        startingFields
-      });
-    }
-  }
-
-  const getShutteredService = async () => {
-    setIsLoading(true);
-    const status: boolean = await getServiceShutteredStatus();
-    setServiceIsShuttered(status);
-    setIsLoading(false);
-    return status;
+  const reactInternalRouteMapping: Record<string, string> = {
+    WinterFuelPaymentIABD: PAYE_ROUTES.RESTRICTED_REDIRECTION.WINTER_FUEL_PAYMENT,
+    UntaxedSavingsInterest: PAYE_ROUTES.RESTRICTED_REDIRECTION.UNTAXED_SAVINGS_INTEREST,
+    GenericUntaxedSavingsInterest: PAYE_ROUTES.RESTRICTED_REDIRECTION.UNTAXED_SAVINGS_INTEREST,
+    AboutUntaxedSavingsInterest: PAYE_ROUTES.RESTRICTED_REDIRECTION.ABOUT_UNTAXED_SAVINGS_INTEREST,
+    WinterFuelPaymentCharge: PAYE_ROUTES.RESTRICTED_REDIRECTION.WINTER_FUEL_PAYMENT_CHARGE
   };
 
-  async function startNow(caseType: string) {
-    resetAppDisplay();
-    setCaseTypeClicked(caseType);
-    const isServiceShuttered = await getShutteredService();
-    if (!isServiceShuttered && pConn) {
-      await createCase(caseType);
-    }
+  async function startNow(e: MouseEvent<HTMLAnchorElement, MouseEvent>, caseType: string, startPageUrl: string) {
+    e.preventDefault();
+    goTo(startPageUrl, { caseType });
+  }
+
+  async function showPegaView() {
+    setShowPega(true);
   }
 
   function beginClaim() {
-    staySignedIn(setShowTimeoutModal, true);
-    setCurrentPage('');
-    displayAddEmpStartPage();
+    goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.ADD_EMPLOYMENT);
   }
 
   function beginIntrruptionPage(
@@ -300,125 +160,87 @@ export default function Iabd() {
     fromPage: string
   ) {
     staySignedIn(setShowTimeoutModal, true);
-    setCurrentPage('');
-    setEmploymentSequenceNumber(TheEmploymentSequenceNumber);
     setNavClickHandler(() => handleNavClick);
-    displayInterruptionPage();
-    setPreviousPage(fromPage);
+    goTo(PAYE_ROUTES.RESTRICTED_REDIRECTION.INTERRUPTION, {
+      employmentSequenceNumber: TheEmploymentSequenceNumber,
+      previousPage: fromPage
+    });
+  }
+
+  function beginUpdateEstimatedTaxableIncomePage(
+    details: DetailsTypes,
+    handleNavClick: (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, path: string) => void,
+    tesUrl: string
+  ) {
+    staySignedIn(setShowTimeoutModal, true);
+
+    setNavClickHandler(() => handleNavClick);
+
+    goTo(`${location.pathname}/update-estimated-taxable-income`, {
+      employerName: details.EmployerName,
+      estimatedPay: details.EstimatedPay,
+      tesUrl
+    });
   }
 
   function beginUpdateClaim() {
-    staySignedIn(setShowTimeoutModal, true);
-    setCurrentPage('');
-    displayUpdateEmpStartPage();
+    goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.UPDATE_EMPLOYMENT);
   }
 
   function beginAddPensionClaim() {
-    staySignedIn(setShowTimeoutModal, true);
-    setCurrentPage('');
-    displayAddPensionStartPage();
+    goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.ADD_PENSION);
   }
 
   function beginUpdatePensionClaim() {
-    staySignedIn(setShowTimeoutModal, true);
-    setCurrentPage('');
-    displayUpdatePensionStartPage();
+    goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.UPDATE_PENSION);
   }
-  function redirectCurrentYearPage() {
+  function redirectCurrentYearPage(options: { backOverride?: string; replace?: boolean }) {
     setShowResolutionPage(false);
-    setPreviousPage(currentPage);
-    setCurrentPage('PayeCurrentYearPage');
-    staySignedIn(setShowTimeoutModal, true);
-    setShowUpdateEmpStartPage(false);
-    setShowAddEmpStartPage(false);
-    setShowInterruptionPage(false);
-    setShowAddPensionStartPage(false);
-    setShowUpdatePensionStartPage(false);
-    setShowCurrentYearPage(true);
-    setShowLandingPage(false);
-    scrollToTop();
-  }
 
-  function redirectAnnualCodingTemplatePage({
-    templateValue,
-    pageName
-  }: {
-    templateValue: string;
-    pageName: string;
-  }) {
-    setAnnualCodingTemplateValue(templateValue);
-    setPreviousPage(currentPage);
-    setCurrentPage('AnnualCodingTemplate');
-    setAnnualCodingPageName(pageName);
-    scrollToTop();
+    goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.SUMMARY, {
+      backOverride: options?.backOverride,
+      replace: options?.replace ?? false
+    });
   }
 
   function redirectLandingPage() {
-    setPreviousPage(currentPage);
-    setCurrentPage('LandingPage');
-    staySignedIn(setShowTimeoutModal, true);
-    setShowCurrentYearPage(false);
-    setShowLandingPage(true);
-    scrollToTop();
+    goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.LANDING);
   }
 
   function redirecLatestEventPage(fromPage) {
-    setPreviousPage(fromPage);
-    setCurrentPage('LatestEventsPage');
-    staySignedIn(setShowTimeoutModal, true);
-    setShowLatestEventsPage(true);
-    setShowCurrentYearPage(false);
-    setShowLandingPage(false);
-    scrollToTop();
+    goTo(PAYE_ROUTES.RESTRICTED_REDIRECTION.LATEST_EVENTS, { fromPage });
   }
 
   function redirectToAllIABDLandingPage(fromPage) {
-    setComingFromPage(fromPage);
-    setCurrentPage('AllIABDLandingPage');
-    setShowAllIABDLandingPage(true);
-    staySignedIn(setShowTimeoutModal, true);
-    scrollToTop();
+    goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.OTHER_INCOME_ALLOWANCES, { comingFromPage: fromPage });
   }
   function redirectToUnderstandYourTaxPage() {
-    setCurrentPage('UnderstandYourTaxPage');
-    staySignedIn(setShowTimeoutModal, true);
-    scrollToTop();
+    goTo(PAYE_ROUTES.RESTRICTED_REDIRECTION.UNDERSTAND_YOUR_TAX);
   }
 
-  function redirectToViewTimelineDetailsPage() {
-    setPreviousPage(currentPage);
-    setCurrentPage('ViewTimelineDetailsPage');
-    staySignedIn(setShowTimeoutModal, true);
-    setShowCurrentYearPage(false);
-    setShowLandingPage(false);
-    scrollToTop();
+  function redirectToViewTimelineDetailsPage(fromPage: string = '', timelineDetails?: TimeLineEvent, eventType?: string) {
+    goTo(PAYE_ROUTES.RESTRICTED_REDIRECTION.VIEW_TIMELINE_DETAILS, {
+      comingFromPage: fromPage,
+      timelineDetails,
+      eventType
+    });
   }
 
-  function redirectToDeductionExplainerpage(
-    comingFrom: string,
-    explainerPage: string,
-    SourceAmount: string
-  ) {
-    setComingFromPage(comingFrom);
-    setCurrentPage(explainerPage);
-    setSourceAmount(SourceAmount);
-    staySignedIn(setShowTimeoutModal, true);
-    scrollToTop();
+  function redirectToDeductionExplainerpage(comingFrom: string, explainerPage: string, SourceAmount: string) {
+    goTo(reactInternalRouteMapping[explainerPage], {
+      comingFromPage: comingFrom,
+      sourceAmount: SourceAmount,
+      CurrentTaxYear: dynamicIABDVals?.CurrentTaxYear,
+      NextTaxStartYear: dynamicIABDVals?.NextTaxStartYear,
+      SavingsInterestThreshold: dynamicIABDVals?.SavingsInterestThreshold,
+      StartingRateForSavings: dynamicIABDVals?.StartingRateForSavings,
+      GenericUntaxedSavingsInterest: explainerPage === 'GenericUntaxedSavingsInterest'
+    });
   }
-
-  const goBack = () => {
-    setShowInterruptionPage(false);
-    setCurrentPage(previousPage);
-    scrollToTop();
-  };
 
   function returnToPortalPage() {
     staySignedIn(setShowTimeoutModal, true);
-    displayUserPortal();
-    PCore.getContainerUtils().closeContainerItem(
-      PCore.getContainerUtils().getActiveContainerItemContext('app/primary'),
-      { skipDirtyCheck: true }
-    );
+    PCore.getContainerUtils().closeContainerItem(PCore.getContainerUtils().getActiveContainerItemContext('app/primary'), { skipDirtyCheck: true });
   }
 
   async function fetchDynamicValue() {
@@ -427,35 +249,10 @@ export default function Iabd() {
       const parameters = { Inputparam: '' };
       const context = 'app/primary_1';
       const options = { invalidateCache: true };
-      const res = await PCore.getDataPageUtils().getPageDataAsync(
-        dataViewName,
-        context,
-        parameters,
-        options
-      );
+      const res = await PCore.getDataPageUtils().getPageDataAsync(dataViewName, context, parameters, options);
       return res;
     } catch (error) {
-      console.error('Error fetching employment tax data:', error); // eslint-disable-line no-console
-      return null;
-    }
-  }
-
-  async function fetchAnnualCoding() {
-    try {
-      const res = await PCore.getDataPageUtils().getPageDataAsync('D_AnnualCoding', 'root');
-      return res;
-    } catch (error) {
-      console.error('Error fetching annual code data:', error); // eslint-disable-line no-console
-      return null;
-    }
-  }
-
-  async function fetchPAYELanding() {
-    try {
-      const res = await PCore.getDataPageUtils().getPageDataAsync('D_PAYELanding', 'root');
-      return res;
-    } catch (error) {
-      console.error('Error fetching annual code data:', error); // eslint-disable-line no-console
+      console.error('Error fetching employment tax data:', error);
       return null;
     }
   }
@@ -470,41 +267,13 @@ export default function Iabd() {
         PensionPayPeriod: data?.PensionPayPeriod,
         PensionEndLeavingPeriod: data?.PensionEndLeavingPeriod,
         IncomeThresholdForWinterFuelPayment: data?.IncomeThresholdForWinterFuelPayment,
-        NextTaxStartYear: data?.NextTaxStartYear
+        NextTaxStartYear: data?.NextTaxStartYear,
+        CurrentTaxYear: data?.CurrentTaxYear,
+        SavingsInterestThreshold: data?.SavingsInterestThreshold,
+        StartingRateForSavings: data?.StartingRateForSavings
       });
     } catch (error) {
-      console.log(error); // eslint-disable-line no-console
-    }
-  }
-
-  async function addDeviceId() {
-    try {
-      await addDeviceIdCookie();
-    } catch (error) {
-      console.log(error); // eslint-disable-line no-console
-    }
-  }
-
-  async function fetchAnnualCodingData() {
-    try {
-      const data = await fetchAnnualCoding();
-
-      setTaxYearStartDate(data?.Customer?.TaxSummaryList?.[0]?.TaxYearStartDate);
-      setAnnualCodingData(data);
-    } catch (error) {
-      console.log(error); // eslint-disable-line no-console
-    }
-  }
-
-  async function fetchPAYELandingData() {
-    try {
-      const data = await fetchPAYELanding();
-      if (data?.Customer) {
-        setCustomerDetails(data?.Customer);
-      }
-      setAccessGroup(data?.pyAccessGroup);
-    } catch (error) {
-      console.log(error); // eslint-disable-line no-console
+      console.log(error);
     }
   }
 
@@ -513,15 +282,11 @@ export default function Iabd() {
       ContinueURL: link
     };
     try {
-      const res = await PCore.getDataPageUtils().getPageDataAsync(
-        'D_PAYERedirectURL',
-        'root',
-        parameters
-      );
+      const res = await PCore.getDataPageUtils().getPageDataAsync('D_PAYERedirectURL', 'root', parameters);
 
       return res;
     } catch (error) {
-      console.error('Error fetching employment tax data:', error); // eslint-disable-line no-console
+      console.error('Error fetching employment tax data:', error);
       return null;
     }
   }
@@ -529,9 +294,9 @@ export default function Iabd() {
   async function handleLinkClick(link) {
     try {
       const data = await fetchMDTPData(link);
-      window.location.href = data.pyURLContent;
+      window.location.href = appendLangParam(data.pyURLContent);
     } catch (error) {
-      console.log(error); // eslint-disable-line no-console
+      console.log(error);
     }
   }
 
@@ -546,40 +311,38 @@ export default function Iabd() {
     );
   }, []);
 
-  useEffect(() => {
-    if (!sdkIsLoggedIn()) {
-      // login();     // Login now handled at TopLevelApp
-    } else {
-      setShowLandingPage(true);
-    }
-  }, [showPega, isPCoreReady]);
-
-  function closeContainer() {
-    if (PCore.getContainerUtils().getActiveContainerItemName('app/primary')) {
-      PCore.getContainerUtils().closeContainerItem(
-        PCore.getContainerUtils().getActiveContainerItemContext('app/primary'),
-        { skipDirtyCheck: true }
-      );
-    }
-  }
-
   const handleSummaryLinkClick = useCallback(
-    (event: MouseEvent) => {
+    event => {
       try {
         const element = event.target as HTMLElement | null;
-        const targetIsHomepageLink = element?.id?.toLowerCase() === 'homepage';
+        const link = element?.closest('a');
+        const targetIsHomepageLink = link?.id?.toLowerCase() === 'homepage';
+
         if (targetIsHomepageLink) {
           event.preventDefault();
+          event.stopPropagation();
           resetAppDisplay();
-          redirectCurrentYearPage();
+          goTo(PAYE_ROUTES.ALLOWED_REDIRECTION.SUMMARY, { replace: true });
+
+          redirectCurrentYearPage({
+            backOverride: PAYE_ROUTES.ALLOWED_REDIRECTION.LANDING,
+            replace: true
+          });
         }
       } catch (err) {
-        console.error('Error with summary link click:', err); // eslint-disable-line no-console
+        console.error('Error with summary link click:', err);
       }
     },
     [redirectCurrentYearPage]
   );
-
+  const handleSignout = (e: MouseEvent) => {
+    e.preventDefault();
+    if (isMci) {
+      triggerLogout(false, 'NoAccess');
+      return;
+    }
+    triggerLogout(false);
+  };
   useEffect(() => {
     document.addEventListener('click', handleSummaryLinkClick);
     return () => {
@@ -588,112 +351,22 @@ export default function Iabd() {
   }, [handleSummaryLinkClick]);
 
   useEffect(() => {
-    if (isPCoreReady) {
-      PCore?.getPubSubUtils()?.subscribe(
-        'CUSTOM_EVENT_BACK',
-        () => {
-          closeContainer();
-          switch (caseTypeClicked) {
-            case 'addEmployee':
-              displayAddEmpStartPage();
-              break;
-            case 'updateEmployee':
-              displayUpdateEmpStartPage();
-              break;
-            case 'addPension':
-              displayAddPensionStartPage();
-              break;
-            case 'updatePension':
-              displayUpdatePensionStartPage();
-              break;
-            default:
-              break;
-          }
-        },
-        'CUSTOM_EVENT_BACK'
-      );
-      return function cleanup() {
-        PCore.getPubSubUtils().unsubscribe('CUSTOM_EVENT_BACK');
-      };
+    if (!showResolutionPage) {
+      return;
     }
-  }, [isPCoreReady, caseTypeClicked]);
 
-  useEffect(() => {
-    if (isPCoreReady) {
-      PCore.getPubSubUtils().subscribe(
-        'languageToggleTriggered',
-        () => {
-          getShutteredService();
-        },
-        'summarypageLanguageChange'
-      );
-      return () => {
-        PCore.getPubSubUtils().unsubscribe('languageToggleTriggered', 'summarypageLanguageChange');
-      };
-    }
-  }, [currentLang]);
-
-  useEffect(() => {
-    if (showResolutionPage) {
-      setSummaryPageContent(true);
-      getSdkConfig().then(config => {
-        PCore.getRestClient()
-          .invokeCustomRestApi(
-            `${config.serverConfig.infinityRestServerUrl}/app/${config.serverConfig.appAlias}/api/application/v2/cases/${caseId}?pageName=SubmissionSummary`,
-            {
-              method: 'GET',
-              body: '',
-              headers: '',
-              withoutDefaultHeaders: false
-            },
-            ''
-          )
-          .then(response => {
-            PCore.getPubSubUtils().unsubscribe(
-              'languageToggleTriggered',
-              'summarypageLanguageChange'
-            );
-
-            const summaryData: any[] =
-              response.data.data.caseInfo.content.ScreenContent.LocalisedContent;
-
-            setSummaryPageContent(summaryData.find(data => data.Language === currentLang));
-
-            PCore.getPubSubUtils().subscribe(
-              'languageToggleTriggered',
-              ({ language }) => {
-                setSummaryPageContent(
-                  summaryData.find(data => data.Language === language.toUpperCase())
-                );
-              },
-              'summarypageLanguageChange'
-            );
-          })
-          .catch(() => {
-            return false;
-          });
-      });
-    }
-  }, [showResolutionPage, shutterServicePage, serviceNotAvailable]);
-
-  document.addEventListener('SdkConstellationReady', () => {
-    PCore.onPCoreReady(() => {
-      setIsPCoreReady(true);
-    });
-    settingTimer();
-  });
+    goTo(`${location.pathname}/status`);
+  }, [showResolutionPage, caseId]);
 
   useEffect(() => {
     (async () => {
       if (isPCoreReady) {
         try {
           setIsLoading(true);
-          await Promise.all([
-            addDeviceId(),
-            fetchAnnualCodingData(),
-            fetchPAYELandingData(),
-            fetchDynamicValueData()
-          ]);
+          settingTimer();
+          if (!isMci) {
+            await Promise.all([fetchDynamicValueData()]);
+          }
           const sdkConfig = await getSdkConfig();
           if (sdkConfig.timeoutConfig.secondsTilLogout) {
             milisecondsTilSignout = sdkConfig.timeoutConfig.secondsTilLogout * 1000;
@@ -703,7 +376,7 @@ export default function Iabd() {
           PCore.getStore().subscribe(() => staySignedIn(setShowTimeoutModal, false));
           initTimeout(setShowTimeoutModal);
         } catch (error) {
-          return false;
+          console.error('Application startup failed', error);
         } finally {
           setIsLoading(false);
         }
@@ -712,37 +385,48 @@ export default function Iabd() {
   }, [isPCoreReady]);
 
   const handleViewAllDetailsClick = (detail: DetailsTypes) => {
-    setDetails(detail);
-    setCurrentPage('ViewAllDetailsPage');
+    goTo(PAYE_ROUTES.RESTRICTED_REDIRECTION.VIEW_ALL_DETAILS, { details: detail });
   };
 
-  const handleUnderstandYourTaxCodeClick = (
-    understandYourTax: DetailsTypes,
-    taxCode: string,
-    fromPage: string
-  ) => {
-    setUnderstandYourTaxDetails(understandYourTax);
-    setPreviousPage(fromPage);
-    if (taxCode === 'defaulttaxcode') {
-      setCurrentPage('UnderstandYourTaxPage');
-    } else {
-      setCurrentPage('UnderstandYourTaxForSpecialPage');
-    }
+  const handleUnderstandYourTaxCodeClick = (understandYourTax: DetailsTypes, taxCode: string, fromPage: string) => {
+    goTo(
+      taxCode === 'defaulttaxcode'
+        ? PAYE_ROUTES.RESTRICTED_REDIRECTION.UNDERSTAND_YOUR_TAX
+        : PAYE_ROUTES.RESTRICTED_REDIRECTION.UNDERSTAND_YOUR_TAX_SPECIAL,
+      {
+        understandYourTaxDetails: understandYourTax,
+        fromPage
+      }
+    );
   };
 
-  const handleMoreInformationClick = (fromPage: string) => {
-    setCurrentPage(fromPage);
+  const handleMoreInformationClick = (componentName: string) => {
+    goTo(reactInternalRouteMapping[componentName], {
+      CurrentTaxYear: dynamicIABDVals?.CurrentTaxYear,
+      NextTaxStartYear: dynamicIABDVals?.NextTaxStartYear,
+      SavingsInterestThreshold: dynamicIABDVals?.SavingsInterestThreshold,
+      StartingRateForSavings: dynamicIABDVals?.StartingRateForSavings,
+      GenericUntaxedSavingsInterest: componentName === 'GenericUntaxedSavingsInterest'
+    });
   };
 
   const handleViewDetailsClick = (timeline: TimeLineEvent, event: string) => {
-    setTimelineDetails(timeline);
-    setEventType(event);
-    setCurrentPage('ViewTimelineDetailsPage');
+    let url: string = PAYE_ROUTES.RESTRICTED_REDIRECTION.VIEW_TIMELINE_DETAILS;
+    if (timeline?.pyTemplateDataField === 'P2TAXCODE') {
+      url = PAYE_ROUTES.RESTRICTED_REDIRECTION.P2_EXPLAINER;
+    } else if (timeline?.pyTemplateDataField === 'P2') {
+      url = PAYE_ROUTES.RESTRICTED_REDIRECTION.P2_TAX_CODE_CHANGE_EXPLAINER;
+    }
+    goTo(url, {
+      timelineDetails: timeline,
+      eventType: event,
+      comingFromPage: ''
+    });
   };
 
-  const handleDetailExplainerLinkClick = (ComponentName: string) => {
-    setExplainerComponentName(ComponentName);
-    setCurrentPage('DetailExplainerPage');
+  const handleDetailExplainerLinkClick = (e: MouseEvent, ComponentName: string) => {
+    e.preventDefault();
+    goTo(PAYE_ROUTES.RESTRICTED_REDIRECTION.DETAIL_EXPLAINER, { componentName: ComponentName });
   };
 
   const renderContent = () => {
@@ -751,301 +435,95 @@ export default function Iabd() {
         <div id='pega-part-of-page' aria-hidden={showResolutionPage}>
           <div id='pega-root'></div>
         </div>
-        <AnalyticsConfigProvider apiCallback={publishAnalyticsEventToPega}>
-          <ShutteredServiceWrapper
-            serviceIsShuttered={serviceIsShuttered || shutterServicePage || serviceShuttered}
-          >
-            <LoadingWrapper
-              pageIsLoading={isLoading || isShutteredServiceLoading}
-              spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}
-            >
-              <>
-                {showLandingPage && customerDetails === null && <ErrorMessage />}
-                {showAddEmpStartPage &&
-                  !showUpdateEmpStartPage &&
-                  !showAddPensionStartPage &&
-                  !showInterruptionPage &&
-                  !showUpdatePensionStartPage && (
-                    <AddEmpStartPage
-                      onStart={() => startNow('addEmployee')}
-                      onBack={redirectCurrentYearPage}
-                      dynamicEmpPayPeriod={dynamicIABDVals?.MissingEmploymentPayPeriod}
-                      pageName='Add a missing employment'
-                    />
-                  )}
-                {showUpdateEmpStartPage &&
-                  !showAddEmpStartPage &&
-                  !showInterruptionPage &&
-                  !showAddPensionStartPage &&
-                  !showUpdatePensionStartPage && (
-                    <UpdateEmpStartPage
-                      onStart={() => startNow('updateEmployee')}
-                      onBack={redirectCurrentYearPage}
-                      EmploymentPeriod={dynamicIABDVals?.EmploymentEndLeavingPeriod}
-                    />
-                  )}
-                {showAddPensionStartPage &&
-                  !showAddEmpStartPage &&
-                  !showUpdateEmpStartPage &&
-                  !showInterruptionPage &&
-                  !showUpdatePensionStartPage && (
-                    <AddPensionStartPage
-                      onStart={() => startNow('addPension')}
-                      onBack={redirectCurrentYearPage}
-                      dynamicPenPayPeriod={dynamicIABDVals?.PensionPayPeriod}
-                      pageName='Add a missing pension'
-                    />
-                  )}
-                {showUpdatePensionStartPage &&
-                  !showAddPensionStartPage &&
-                  !showAddEmpStartPage &&
-                  !showInterruptionPage &&
-                  !showUpdateEmpStartPage && (
-                    <UpdatePensionStartPage
-                      onStart={() => startNow('updatePension')}
-                      onBack={redirectCurrentYearPage}
-                      pensionPeriod={dynamicIABDVals?.PensionEndLeavingPeriod}
-                    />
-                  )}
-
-                {showInterruptionPage &&
-                  !showUpdatePensionStartPage &&
-                  !showAddPensionStartPage &&
-                  !showAddEmpStartPage &&
-                  !showUpdateEmpStartPage && (
-                    <InterruptionPage
-                      pageName='Estimated pay-Interrupt'
-                      employmentSequenceNumber={employmentSequenceNumber}
-                      handleNavClick={navClickHandler}
-                      onBack={goBack}
-                    />
-                  )}
-
-                {summaryPageContent && showResolutionPage && (
-                  <SummaryPage
-                    ref={ref}
-                    summaryContent={summaryPageContent?.Content}
-                    summaryTitle={summaryPageContent?.Title}
-                    summaryBanner={summaryPageContent?.Banner}
-                    backlinkProps={{}}
-                  />
-                )}
-                {currentPage === 'LandingPage' && !showResolutionPage && customerDetails && (
-                  <LandingPage
-                    pageName='Pay As You Earn (PAYE)'
-                    annualCodingData={annualCodingData}
-                    redirectCurrentYearPage={redirectCurrentYearPage}
-                    handleLinkClick={handleLinkClick}
-                    userFullName={customerDetails?.pyFullName}
-                    redirectAnnualCodingTemplatePage={redirectAnnualCodingTemplatePage}
-                  />
-                )}
-                {currentPage === 'AnnualCodingTemplate' && (
-                  <AnnualCodingTemplate
-                    onBack={redirectLandingPage}
-                    annualCodingTemplateValue={annualCodingTemplateValue}
-                    pageName={annualCodingPageName}
-                    taxYearStartDate={taxYearStartDate}
-                    handleLinkClick={handleLinkClick}
-                  />
-                )}
-                {currentPage === 'PayeCurrentYearPage' && (
-                  <PayeCurrentYear
-                    pageName='Your Pay As You Earn summary'
-                    userFullName={customerDetails?.pyFullName}
-                    beginClaim={beginClaim}
-                    beginIntrruptionPage={beginIntrruptionPage}
-                    beginUpdateClaim={beginUpdateClaim}
-                    beginAddPensionClaim={beginAddPensionClaim}
-                    beginUpdatePensionClaim={beginUpdatePensionClaim}
-                    employmentTaxData={employmentTaxData}
-                    dynamicDisabledIABDDetails={dynamicDisabledIABDDetails}
-                    handleLinkClick={handleLinkClick}
-                    redirectLandingPage={redirectLandingPage}
-                    redirectToAllIABDLandingPage={redirectToAllIABDLandingPage}
-                    redirecLatestEventPage={redirecLatestEventPage}
-                    handleViewAllDetailsClick={handleViewAllDetailsClick}
-                    handleViewDetailsClick={handleViewDetailsClick}
-                    handleUnderstandYourTaxCodeClick={handleUnderstandYourTaxCodeClick}
-                    setEmpTaxData={setEmploymentTaxData}
-                  />
-                )}
-                {currentPage === 'LatestEventsPage' && (
-                  <LatestEventsPage
-                    pageName='View All Activity'
-                    employmentTaxData={employmentTaxData}
-                    goBack={redirectCurrentYearPage}
-                    handleViewDetailsClick={handleViewDetailsClick}
-                  />
-                )}
-
-                {currentPage === 'ViewAllDetailsPage' && (
-                  <ViewAllDetails
-                    pageName='View All Details'
-                    details={details}
-                    redirectCurrentYearPage={redirectCurrentYearPage}
-                    beginIntrruptionPage={beginIntrruptionPage}
-                    handleLinkClick={handleLinkClick}
-                    handleUnderstandYourTaxCodeClick={handleUnderstandYourTaxCodeClick}
-                  />
-                )}
-
-                {currentPage === 'AllIABDLandingPage' && (
-                  <AllIABDLanding
-                    pageName='View and update the information'
-                    handleLinkClick={handleLinkClick}
-                    comingFromPage={comingFromPage}
-                    redirectToUnderstandYourTaxPage={redirectToUnderstandYourTaxPage}
-                    redirectCurrentYearPage={redirectCurrentYearPage}
-                    redirectToViewTimelineDetailsPage={redirectToViewTimelineDetailsPage}
-                    handleMoreInformationClick={handleMoreInformationClick}
-                  />
-                )}
-
-                {currentPage === 'ViewTimelineDetailsPage' &&
-                  (timelineDetails?.pyTemplateDataField === 'P2TAXCODE' ? ( // P2 template
-                    <ViewTimelineDetailsP2
-                      redirectCurrentYearPage={redirectCurrentYearPage}
-                      timelineDetails={timelineDetails}
-                      eventType={eventType}
-                    />
-                  ) : (
-                    <ViewTimelineDetails
-                      pageName={
-                        timelineDetails?.pyTemplateDataField === 'TAXCODE'
-                          ? 'View Details for Updated Tax Code'
-                          : `${(timelineDetails.Content as TimeLineContentObj[])[0].pyKeyString} event details`
-                      }
-                      timelineDetails={timelineDetails}
-                      eventType={eventType}
-                      redirectCurrentYearPage={redirectCurrentYearPage}
-                      redirecLatestEventPage={redirecLatestEventPage}
-                      handleLinkClick={handleLinkClick}
-                      redirectToAllIABDLandingPage={redirectToAllIABDLandingPage}
-                      handleDetailExplainerLinkClick={handleDetailExplainerLinkClick}
-                      redirectToDeductionExplainerpage={redirectToDeductionExplainerpage}
-                    />
-                  ))}
-
-                {currentPage === 'DetailExplainerPage' && (
-                  <DetailExplainer
-                    componentName={explainerComponentName}
-                    redirectToViewTimelineDetailsPage={redirectToViewTimelineDetailsPage}
-                  />
-                )}
-                {currentPage === 'UnderstandYourTaxPage' && (
-                  <UnderstandYourTaxCodePage
-                    pageName='Understand your tax code'
-                    understandYourTaxDetails={understandYourTaxDetails}
-                    handleLinkClick={handleLinkClick}
-                    redirectToAllIABDLandingPage={redirectToAllIABDLandingPage}
-                    onBack={goBack}
-                    redirectToDeductionExplainerpage={redirectToDeductionExplainerpage}
-                  />
-                )}
-                {currentPage === 'winterFuelPaymentIABDPage' && (
-                  <WinterFuelExplainerPage
-                    pageName='More information Winter Fuel Payment'
-                    redirectToAllIABDLandingPage={redirectToAllIABDLandingPage}
-                    incomeThresholdForWinterFuelPayment={
-                      dynamicIABDVals.IncomeThresholdForWinterFuelPayment
-                    }
-                  />
-                )}
-                {currentPage === 'UnderstandYourTaxForSpecialPage' && (
-                  <UnderstandYourTaxForSpecialPage
-                    pageName='Understand your tax code'
-                    understandYourTaxDetails={understandYourTaxDetails}
-                    handleLinkClick={handleLinkClick}
-                    onBack={goBack}
-                  />
-                )}
-                {currentPage === 'untaxedsavingsinterest' && (
-                  <UntaxedSavingsInterestPage
-                    pageName='What untaxed savings interest means'
-                    redirectToUnderstandYourTaxPage={redirectToUnderstandYourTaxPage}
-                    redirectToViewTimelineDetailsPage={redirectToViewTimelineDetailsPage}
-                    comingFromPage={comingFromPage}
-                  />
-                )}
-                {currentPage === 'winterfuelpaymentcharge' && (
-                  <TaxCodeExplainerWFP
-                    pageName='Winter Fuel Payment Charge'
-                    taxCodeSourceAmount={sourceAmount}
-                    redirectToUnderstandYourTaxPage={redirectToUnderstandYourTaxPage}
-                    redirectToViewTimelineDetailsPage={redirectToViewTimelineDetailsPage}
-                    incomeThreshold={dynamicIABDVals?.IncomeThresholdForWinterFuelPayment}
-                    comingFromPage={comingFromPage}
-                    nextTaxStartYear={dynamicIABDVals?.NextTaxStartYear}
-                  />
-                )}
-              </>
+        {!showPega && (
+          <AnalyticsConfigProvider apiCallback={publishAnalyticsEventToPega}>
+            <LoadingWrapper pageIsLoading={isLoading} spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}>
+              <Outlet
+                context={{
+                  employmentTaxData,
+                  setEmploymentTaxData,
+                  dynamicIABDVals,
+                  dynamicDisabledIABDDetails,
+                  annualCodingData,
+                  setAnnualCodingData,
+                  setTaxYearStartDate,
+                  taxYearStartDate,
+                  handleLinkClick,
+                  beginClaim,
+                  beginIntrruptionPage,
+                  beginUpdateEstimatedTaxableIncomePage,
+                  beginUpdateClaim,
+                  beginAddPensionClaim,
+                  beginUpdatePensionClaim,
+                  redirectLandingPage,
+                  redirectCurrentYearPage,
+                  redirectToAllIABDLandingPage,
+                  redirecLatestEventPage,
+                  redirectToUnderstandYourTaxPage,
+                  redirectToViewTimelineDetailsPage,
+                  redirectToDeductionExplainerpage,
+                  handleViewAllDetailsClick,
+                  handleViewDetailsClick,
+                  handleUnderstandYourTaxCodeClick,
+                  handleDetailExplainerLinkClick,
+                  handleMoreInformationClick,
+                  navClickHandler,
+                  startNow,
+                  setCustomerDetails,
+                  customerDetails,
+                  setAccessGroup,
+                  accessGroup,
+                  showPegaView,
+                  resetAppDisplay,
+                  caseId,
+                  showResolutionPage
+                }}
+              />
             </LoadingWrapper>
-          </ShutteredServiceWrapper>
-        </AnalyticsConfigProvider>
+          </AnalyticsConfigProvider>
+        )}
       </>
     );
   };
+
   return (
-    <>
+    <PageTemplate.Root>
       <TimeoutPopup
         signoutHandler={() => triggerLogout(true)}
         show={showTimeoutModal}
-        staySignedinHandler={() => staySignedIn(setShowTimeoutModal, true)}
+        staySignedinHandler={(e: MouseEvent) => {
+          e?.preventDefault();
+          staySignedIn(setShowTimeoutModal, true);
+        }}
         milisecondsTilSignout={milisecondsTilSignout}
         isAuthorised
       />
+
       <AppHeader />
+
       {isMobileView ? (
         <NavBarMobile
-          handleSignout={() => triggerLogout(false)}
+          signoutOnly={isMci}
+          handleSignout={handleSignout}
           milisecondsTilSignout={milisecondsTilSignout}
           handleLinkClick={handleLinkClick}
           hasLanguageToggle
         />
       ) : (
         <NavBar
-          handleSignout={() => triggerLogout(false)}
+          signoutOnly={isMci}
+          handleSignout={handleSignout}
           milisecondsTilSignout={milisecondsTilSignout}
           handleLinkClick={handleLinkClick}
           hasLanguageToggle
         />
       )}
 
-      <div className='govuk-width-container'>
-        {serviceNotAvailable ? (
-          <ServiceNotAvailable returnToPortalPage={returnToPortalPage} />
-        ) : (
-          <>
-            {accessGroup === undefined ? (
-              renderContent()
-            ) : (
-              <>
-                <div id='pega-part-of-page'>
-                  <div id='pega-root'></div>
-                </div>
-                <ShutteredServiceWrapper
-                  serviceIsShuttered={serviceIsShuttered || shutterServicePage || serviceShuttered}
-                >
-                  <LoadingWrapper
-                    pageIsLoading={isLoading || isShutteredServiceLoading}
-                    spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}
-                  >
-                    <>
-                      {accessGroup === 'PAYE_Dev:UnauthCitizen' ||
-                      accessGroup === 'PAYE:UnauthCitizen' ? (
-                        <DelayedErrorMessage accessGroupMsg showInstantly />
-                      ) : null}
-                    </>
-                  </LoadingWrapper>
-                </ShutteredServiceWrapper>
-              </>
-            )}
-          </>
-        )}
-      </div>
+      <PageTemplate.WidthContainer>
+        {serviceNotAvailable ? <ServiceNotAvailable returnToPortalPage={returnToPortalPage} /> : <>{renderContent()}</>}
+      </PageTemplate.WidthContainer>
 
       <AppFooter />
-    </>
+    </PageTemplate.Root>
   );
 }

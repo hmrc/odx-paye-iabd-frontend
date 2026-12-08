@@ -2,6 +2,12 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TaxCodeExplainerWFP from './TaxCodeExplainerWFP';
+import { mockNavigate } from '../../../../../../tests/mocks/routerMocks';
+
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate
+}));
 
 const tMock = jest.fn(k => k);
 jest.mock('react-i18next', () => ({
@@ -24,21 +30,11 @@ jest.mock('../../../../../components/helpers/setPageTitleHelpers', () => ({
 }));
 
 const scrollToTopMock = jest.fn();
-const formatCurrencyMock = jest.fn((value, truncate) =>
-  truncate ? `£${value}-trunc` : `£${value}`
-);
+const formatCurrencyMock = jest.fn((value, truncate) => (truncate ? `£${value}-trunc` : `£${value}`));
 
 jest.mock('../../../../../components/helpers/utils', () => ({
   scrollToTop: () => scrollToTopMock(),
   formatCurrency: (value, truncate) => formatCurrencyMock(value, truncate)
-}));
-
-jest.mock('../../../../../components/helpers/hooks/useServiceShuttered', () => ({
-  __esModule: true,
-  default: () => ({
-    serviceShuttered: false,
-    isLoading: false
-  })
 }));
 
 jest.mock('hmrc-odx-features-and-functions', () => ({
@@ -49,8 +45,6 @@ const renderWFP = (props = {}) => {
   return render(
     <TaxCodeExplainerWFP
       taxCodeSourceAmount='600'
-      incomeThreshold={2000}
-      nextTaxStartYear={2025}
       comingFromPage='UnderstandYourTaxCodePage'
       redirectToUnderstandYourTaxPage={jest.fn()}
       redirectToViewTimelineDetailsPage={jest.fn()}
@@ -74,36 +68,15 @@ describe('TaxCodeExplainerWFP behaviour', () => {
   });
 
   describe('Given the user clicks the back link', () => {
-    it('When coming from UnderstandYourTaxCodePage Then it redirects to the understand page', () => {
-      const redirectMock = jest.fn();
-
+    it('Then it navigates back using the router', () => {
       renderWFP({
-        comingFromPage: 'UnderstandYourTaxCodePage',
-        redirectToUnderstandYourTaxPage: redirectMock
+        comingFromPage: 'UnderstandYourTaxCodePage'
       });
 
       const backLink = screen.getByRole('link', { name: 'BACK' });
       fireEvent.click(backLink);
 
-      fireEvent.click(backLink);
-
-      expect(redirectMock).toHaveBeenCalled();
-    });
-
-    it('When coming from other pages Then it redirects to the timeline page', () => {
-      const redirectTimeline = jest.fn();
-
-      renderWFP({
-        comingFromPage: 'OtherPage',
-        redirectToViewTimelineDetailsPage: redirectTimeline
-      });
-
-      const backLink = screen.getByRole('link', { name: 'BACK' });
-      fireEvent.click(backLink);
-
-      fireEvent.click(backLink);
-
-      expect(redirectTimeline).toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith(-1);
     });
   });
 
@@ -116,8 +89,8 @@ describe('TaxCodeExplainerWFP behaviour', () => {
         'PAYMENT_TO_HELP_WHC',
         'THIS_IS_WFP_BRITAIN_PENSION_SCOTLAND',
         'IT_PAID_BY_DWP',
-        'IF_INCOME_OVER',
-        'YOU_NEED_PAY_THIS_TAX_CODE',
+        'INCOME_BELOW_WINTER_FUEL_PAYMENT_CHARGE_THRESHOLD',
+        'INCOME_ABOVE_WINTER_FUEL_PAYMENT_CHARGE_THRESHOLD',
         'HOW_WE_COLLECT_PAYMENT',
         'TO_COLLECT_OWE_ADJUSTED_YOUR_TAX_CODE'
       ];
@@ -129,12 +102,10 @@ describe('TaxCodeExplainerWFP behaviour', () => {
 
     it('Then numeric values are formatted correctly', () => {
       renderWFP({
-        taxCodeSourceAmount: '600',
-        incomeThreshold: 2000
+        taxCodeSourceAmount: '600'
       });
 
       expect(formatCurrencyMock).toHaveBeenCalledWith('600', undefined);
-      expect(formatCurrencyMock).toHaveBeenCalledWith(2000, true);
     });
   });
 });

@@ -1,8 +1,6 @@
-import React, { useState, useEffect, useRef, useContext } from 'react';
+import React, { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import AutoNumeric from 'autonumeric';
-import { ErrorMsgContext } from '../../helpers/HMRCAppContext';
-import { checkErrorMsgs } from '../../helpers/utils';
 import HintTextComponent from '../../helpers/formatters/ParsedHtml';
 import { makeErrorId, makeHintId } from '../FormGroup/FormGroup';
 import { t } from 'i18next';
@@ -23,22 +21,7 @@ const CurrencyTextField = props => {
     id
   } = props;
   const inputRef = useRef(null);
-  const { errorMsgs } = useContext(ErrorMsgContext);
-  const [errMessage, setErrorMessage] = useState(errorText);
-
-  useEffect(() => {
-    if (errMessage === '') {
-      setErrorMessage(errorText);
-    }
-  }, [errorText]);
-
-  useEffect(() => {
-    const found = checkErrorMsgs(errorMsgs);
-
-    if (!found) {
-      setErrorMessage(errorText);
-    }
-  }, [errorText, errorMsgs]);
+  const errMessage = errorText;
 
   const keyHandler = e => {
     if (e.key === 'Enter') {

@@ -3,6 +3,8 @@ export interface TESObject {
   Language: string;
   Name: string;
   pyURLContent?: string;
+  IsInternalRedirect?: boolean;
+  HiddenText?: string;
 }
 export interface TESLinkContent {
   Content: TESObject[];

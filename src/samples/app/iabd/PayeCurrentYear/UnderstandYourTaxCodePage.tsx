@@ -7,43 +7,36 @@ import setPageTitle from '../../../../components/helpers/setPageTitleHelpers';
 import i18next from 'i18next';
 import LoadingWrapper from '../../../../components/helpers/LoadingSpinner/LoadingWrapper';
 import { formatCurrency, formatTaxCode, scrollToTop } from '../../../../components/helpers/utils';
-import LoadingSpinner from '../../../../components/helpers/LoadingSpinner/LoadingSpinner';
 import ErrorMessage from '../ErrorPage/errorMessage';
 import { DetailsTypes, WIMTCDetails } from './PayeCurrentYearTypes';
 import TaxCodeExplainer from './TaxCodeExplainer';
-import ShutteredServiceWrapper from '../../../../components/AppComponents/ShutterService/ShutteredServiceWrapper';
-import useServiceShuttered from '../../../../components/helpers/hooks/useServiceShuttered';
 import { withPageTracking } from 'hmrc-odx-features-and-functions';
+import { useNavigate } from 'react-router-dom';
 
 interface UnderstandYourTaxCodeProps {
   understandYourTaxDetails: DetailsTypes;
   handleLinkClick: (d: string) => void;
   redirectToAllIABDLandingPage: (d: string) => void;
   onBack: () => void;
-  redirectToDeductionExplainerpage: (
-    comingFrom: string,
-    explainerPage: string,
-    SourceAmount: string
-  ) => void;
+  redirectToDeductionExplainerpage: (comingFrom: string, explainerPage: string, SourceAmount: string) => void;
 }
 
 const UnderstandYourTaxCodePage = ({
   understandYourTaxDetails,
-  onBack,
   handleLinkClick,
   redirectToAllIABDLandingPage,
   redirectToDeductionExplainerpage
 }: UnderstandYourTaxCodeProps) => {
+  const navigate = useNavigate();
+
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsgArr, setErrorMsgArr] = useState([]);
   const [taxSummaryList, setTaxSummaryList] = useState(null);
 
   const { t } = useTranslation();
-  const { serviceShuttered, isLoading: isShutterServiceLoading } = useServiceShuttered();
 
   const isActivePension: boolean = understandYourTaxDetails?.ActiveOccupationalPension;
-  const isPrimaryEmployment: boolean =
-    understandYourTaxDetails?.EmploymentType?.toUpperCase() === 'PRIMARY';
+  const isPrimaryEmployment: boolean = understandYourTaxDetails?.EmploymentType?.toUpperCase() === 'PRIMARY';
 
   useEffect(() => {
     setPageTitle();
@@ -60,17 +53,10 @@ const UnderstandYourTaxCodePage = ({
     };
 
     try {
-      const res = await PCore.getDataPageUtils().getDataAsync(
-        'D_WIMTC',
-        'root',
-        parameters,
-        {},
-        {},
-        { invalidateCache: true }
-      );
+      const res = await PCore.getDataPageUtils().getDataAsync('D_WIMTC', 'root', parameters, {}, {}, { invalidateCache: true });
       return res;
     } catch (error) {
-      console.error('Error fetching D_WIMTC data:', error); // eslint-disable-line no-console
+      console.error('Error fetching D_WIMTC data:', error);
       return null;
     }
   }
@@ -83,7 +69,7 @@ const UnderstandYourTaxCodePage = ({
       const errorMsg = details?.data?.[0]?.pyErrors?.pyMessages?.[0]?.pyErrorMessage ?? [];
       if (errorMsg) setErrorMsgArr(errorMsg);
     } catch (error) {
-      console.log(error); // eslint-disable-line no-console
+      console.log(error);
     } finally {
       setIsLoading(false);
     }
@@ -94,9 +80,7 @@ const UnderstandYourTaxCodePage = ({
   }, []);
 
   const renderUnderstandYourTaxCodeBody = () => {
-    const marginBottom = !(isActivePension || isPrimaryEmployment)
-      ? 'govuk-!-margin-bottom-6'
-      : null;
+    const marginBottom = !(isActivePension || isPrimaryEmployment) ? 'govuk-!-margin-bottom-6' : null;
     return (
       <>
         <TaxFreeAmountDetails
@@ -108,12 +92,8 @@ const UnderstandYourTaxCodePage = ({
           comingFrom='UnderstandYourTaxCodePage'
         />
         <p className={`govuk-body ${marginBottom}`}>
-          {isActivePension
-            ? t('YOUR_TAX_FREE_AMOUNT_PENSION')
-            : t('YOUR_TAX_FREE_AMOUNT_EMPLOYMENT')}
-          {understandYourTaxDetails?.NetCodedAllowance &&
-            formatCurrency(understandYourTaxDetails?.NetCodedAllowance, true)}
-          .
+          {isActivePension ? t('YOUR_TAX_FREE_AMOUNT_PENSION') : t('YOUR_TAX_FREE_AMOUNT_EMPLOYMENT')}
+          {understandYourTaxDetails?.NetCodedAllowance && formatCurrency(understandYourTaxDetails?.NetCodedAllowance, true)}.
         </p>
         {isPrimaryEmployment && (
           <p className='govuk-body govuk-!-margin-bottom-6'>
@@ -156,45 +136,38 @@ const UnderstandYourTaxCodePage = ({
     );
   };
 
-  return isLoading ? (
-    <LoadingSpinner bottomText='Loading' size='30px' />
-  ) : (
-    <ShutteredServiceWrapper serviceIsShuttered={serviceShuttered}>
-      <LoadingWrapper
-        pageIsLoading={isLoading}
-        spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}
-      >
+  return (
+    <LoadingWrapper pageIsLoading={isLoading} spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}>
+      <>
+        <Button
+          variant='backlink'
+          onClick={e => {
+            e.preventDefault();
+            navigate(-1);
+          }}
+          key='UnderstandYourTaxCodeBacklink'
+          attributes={{ type: 'link' }}
+        />
         <>
-          <Button
-            variant='backlink'
-            onClick={e => {
-              e.preventDefault();
-              onBack();
-            }}
-            key='UnderstandYourTaxCodeBacklink'
-            attributes={{ type: 'link' }}
-          />
-          <>
-            {errorMsgArr?.length > 0 && <ErrorMessage />}
-            {errorMsgArr?.length === 0 && (
-              <MainWrapperFull
-                title={`${t('YOUR_TAX_CODE_FOR', { lng: 'en' })} ${understandYourTaxDetails?.EmployerName} ${t('IS', { lng: 'en' })} ${formatTaxCode(understandYourTaxDetails?.AssignedTaxCode)}`}
-              >
-                <div className='govuk-grid-row'>
-                  <div className='govuk-grid-column-two-thirds'>
-                    <h1 className='govuk-heading-l govuk-!-margin-bottom-8'>
-                      {`${t('YOUR_TAX_CODE_FOR')} ${understandYourTaxDetails?.EmployerName} ${t('IS')} ${formatTaxCode(understandYourTaxDetails?.AssignedTaxCode)}`}
-                    </h1>
+          {errorMsgArr?.length > 0 && <ErrorMessage />}
+          {errorMsgArr?.length === 0 && (
+            <MainWrapperFull
+              title={`${t('YOUR_TAX_CODE_FOR', { lng: 'en' })} ${understandYourTaxDetails?.EmployerName} ${t('IS', { lng: 'en' })} ${formatTaxCode(understandYourTaxDetails?.AssignedTaxCode)}`}
+            >
+              <div className='govuk-grid-row'>
+                <div className='govuk-grid-column-two-thirds'>
+                  <h1 className='govuk-heading-l govuk-!-margin-bottom-8'>
+                    {`${t('YOUR_TAX_CODE_FOR')} ${understandYourTaxDetails?.EmployerName} ${t('IS')} ${formatTaxCode(understandYourTaxDetails?.AssignedTaxCode)}`}
+                  </h1>
 
-                    {renderUnderstandYourTaxCodeBody()}
-                  </div>
+                  {renderUnderstandYourTaxCodeBody()}
                 </div>
-              </MainWrapperFull>
-            )}
-          </>
+              </div>
+            </MainWrapperFull>
+          )}
         </>
-      </LoadingWrapper>
-    </ShutteredServiceWrapper>
+      </>
+    </LoadingWrapper>
   );
 };
 

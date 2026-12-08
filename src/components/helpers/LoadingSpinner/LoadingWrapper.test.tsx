@@ -44,4 +44,15 @@ describe('LoadingWrapper Component', () => {
     const pageContent = screen.queryByTestId('page-content');
     expect(pageContent).not.toBeInTheDocument();
   });
+
+  test('does not add a landmark around page content', () => {
+    render(
+      <LoadingWrapper pageIsLoading={false} spinnerProps={spinnerProps}>
+        <main id='main-content'>Page content</main>
+      </LoadingWrapper>
+    );
+
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(document.querySelectorAll('#main-content')).toHaveLength(1);
+  });
 });

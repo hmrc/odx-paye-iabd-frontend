@@ -5,7 +5,7 @@ import MainWrapperFull from '../../../../components/BaseComponents/MainWrapper/M
 import AppFooter from '../../../../components/AppComponents/AppFooter';
 import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
 import setPageTitle from '../../../../components/helpers/setPageTitleHelpers';
-import i18next from 'i18next';
+import LanguageToggle from '../../../../components/AppComponents/LanguageToggle';
 
 const NoP45InfoPage = () => {
   const { t } = useTranslation();
@@ -13,13 +13,14 @@ const NoP45InfoPage = () => {
 
   useEffect(() => {
     setPageTitle();
-  }, [i18next.language]);
+  }, [t]);
 
   return (
     <>
       <AppHeader />
 
       <div className='govuk-width-container'>
+        <LanguageToggle />
         <MainWrapperFull title={t('MY_P45_DOES_NOT_HAVE_THE_INFORMATION', { lng: 'en' })}>
           <div className='govuk-grid-row'>
             <div className='govuk-grid-column-two-thirds'>

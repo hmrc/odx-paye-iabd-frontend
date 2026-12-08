@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TaxFreeAmountDetails from './TaxFreeAmountDetails';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
   getSdkConfig: jest.fn()
@@ -28,13 +28,15 @@ const buildTESLink = (name: string, url: string) => [
         pyKeyString: name,
         Language: 'EN',
         pyURLContent: url,
-        Name: name
+        Name: name,
+        IsInternalRedirect: true
       },
       {
         pyKeyString: name,
         Language: 'CY',
         pyURLContent: url,
-        Name: `${name} - Welsh`
+        Name: `${name} - Welsh`,
+        IsInternalRedirect: true
       }
     ]
   }
@@ -119,11 +121,7 @@ describe('Tax free amount details behaviour', () => {
         const link = screen.getByText(deduction.Content[0].Name);
         fireEvent.click(link);
 
-        expect(redirectToDeductionExplainerpage).toHaveBeenCalledWith(
-          TEST_PAGE,
-          expectedPage,
-          expectedSourceAmount
-        );
+        expect(redirectToDeductionExplainerpage).toHaveBeenCalledWith(TEST_PAGE, expectedPage, expectedSourceAmount);
       }
     );
   });

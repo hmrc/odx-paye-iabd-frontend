@@ -1,8 +1,16 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { screen, createEvent, fireEvent } from '@testing-library/react';
 import { formatTaxCode } from '../../../../../../components/helpers/utils';
 import HowExplainer from '.';
 import { PyNote } from '../typings';
+import renderWithRouter from '../../../../../../../tests/utils/renderWithRouter';
+import PAYE_ROUTES from '../../../../../AppSelector/payeRoutes';
+import mockGoTo from '../../../../../../../tests/mocks/routerMocks';
+
+jest.mock('../../../../../../components/helpers/hooks/useCustomNavigate', () => ({
+  __esModule: true,
+  default: () => mockGoTo
+}));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -20,94 +28,123 @@ const mockTaxDetails: { pyNote: PyNote; AssignedTaxCode: string }[] = [
 ];
 
 describe('HowExplainer Component', () => {
-  const renderComponent = (overrideProps = {}) => {
-    const props = {
+  const renderComponent = (overrideProps: Partial<React.ComponentProps<typeof HowExplainer>> = {}) => {
+    const props: React.ComponentProps<typeof HowExplainer> = {
       employerName: 'HMRC',
       activeOccupationalPension: false,
       taxDetails: mockTaxDetails,
+      monthlyEarnings: 100,
+      redirectToViewTimelineDetailsPage: () => {
+        throw new Error('Function not implemented.');
+      },
       ...overrideProps
     };
 
-    return render(<HowExplainer {...props} />);
+    return renderWithRouter(<HowExplainer {...props} />, {
+      state: { some: 'state' }
+    });
   };
 
-  describe('Given the component is rendered with default props', () => {
+  describe('Given the component is rendered with default props (PAY, monthlyEarnings > 0)', () => {
     beforeEach(() => {
       renderComponent();
     });
 
-    describe('When the component loads', () => {
-      it('Then it renders the first paragraph with employer name', () => {
-        expect(screen.getByText(/NO_ACTION_NEEDED_EMPLOYMENT_AT HMRC\./)).toBeInTheDocument();
+    it('Then displays CONTINUE + PAY + INCREASE', () => {
+      expect(
+        screen.getByText(/YOU_DO_NOT_NEED_TAKE_ACTION WE_WILL_CONTINUE_TO_COLLECT_INCOME_TAX THROUGH_YOUR_PAY AT HMRC AND_INCREASE_TFA/)
+      ).toBeInTheDocument();
+    });
+
+    it('Then shows the formatted before → now tax code change', () => {
+      expect(formatTaxCode).toHaveBeenCalledWith('1250L');
+      expect(formatTaxCode).toHaveBeenCalledWith('1280L');
+
+      expect(screen.getByText(/THIS_MEANS_TAX_CODE_WILL_CHANGE_FROM_TO formatted-1250L TO formatted-1280L\./)).toBeInTheDocument();
+    });
+
+    it('Then renders a link with the correct label', () => {
+      const link = screen.getByRole('link', {
+        name: 'CHECK_HOW_WE_WORKED_OUT_YOUR_NEW_CODE_AND_TFA'
       });
 
-      it('Then it renders the explanation paragraphs', () => {
-        expect(screen.getByText('THIS_MEANS_TAX_CODE_WILL_CHANGE_ACCORDINGLY')).toBeInTheDocument();
-      });
-
-      it('Then it displays PAY when activeOccupationalPension is false', () => {
-        expect(
-          screen.getByText(/NO_ACTION_NEEDED_VIA_PENSION_OR_PAY_AT PAY AT HMRC/)
-        ).toBeInTheDocument();
-      });
-
-      it('Then it shows the formatted before → now tax code change', () => {
-        expect(formatTaxCode).toHaveBeenCalledWith('1250L');
-        expect(formatTaxCode).toHaveBeenCalledWith('1280L');
-
-        expect(
-          screen.getByText(
-            /THIS_MEANS_TAX_CODE_WILL_CHANGE_FROM_TO formatted-1250L TO formatted-1280L\./
-          )
-        ).toBeInTheDocument();
-      });
-
-      it('Then it renders a link', () => {
-        const link = screen.getByRole('link', {
-          name: 'CHECK_HOW_WE_WORKED_OUT_YOUR_NEW_CODE_AND_TFA'
-        });
-
-        expect(link).toBeInTheDocument();
-        expect(link).toHaveAttribute('href', '/test');
-      });
+      expect(link).toBeInTheDocument();
     });
   });
 
-  describe('Given activeOccupationalPension is true', () => {
-    beforeEach(() => {
+  describe('Given activeOccupationalPension = true (PENSION, monthlyEarnings > 0)', () => {
+    it('Then displays THROUGH_YOUR_PENSION + CONTINUE + INCREASE', () => {
       renderComponent({ activeOccupationalPension: true });
+
+      expect(
+        screen.getByText(/YOU_DO_NOT_NEED_TAKE_ACTION WE_WILL_CONTINUE_TO_COLLECT_INCOME_TAX THROUGH_YOUR_PENSION AT HMRC AND_INCREASE_TFA/)
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('Given monthlyEarnings is 0 or null', () => {
+    it('When monthlyEarnings = 0 → AUTOMATIC + PAY + REDUCE', () => {
+      renderComponent({ monthlyEarnings: 0, activeOccupationalPension: false });
+
+      expect(
+        screen.getByText(/YOU_DO_NOT_NEED_TAKE_ACTION WE_WILL_AUTOMATICALLY_COLLECT_TAX THROUGH_YOUR_PAY AT HMRC AND_REDUCE_TFA/)
+      ).toBeInTheDocument();
     });
 
-    describe('When the pension flag is enabled', () => {
-      it('Then it displays PENSION instead of PAY', () => {
-        expect(
-          screen.getByText(/NO_ACTION_NEEDED_VIA_PENSION_OR_PAY_AT PENSION AT HMRC/)
-        ).toBeInTheDocument();
-      });
+    it('When monthlyEarnings = null & pension active → AUTOMATIC + PENSION + REDUCE', () => {
+      renderComponent({ monthlyEarnings: null, activeOccupationalPension: true });
+
+      expect(
+        screen.getByText(/YOU_DO_NOT_NEED_TAKE_ACTION WE_WILL_AUTOMATICALLY_COLLECT_TAX THROUGH_YOUR_PENSION AT HMRC AND_REDUCE_TFA/)
+      ).toBeInTheDocument();
     });
   });
 
   describe('Given a different employer name', () => {
-    beforeEach(() => {
+    it('Then it uses the provided employer name', () => {
       renderComponent({ employerName: 'Tesco' });
-    });
 
-    describe('When the component renders with a different employer', () => {
-      it('Then it updates all employerName references', () => {
-        expect(screen.getByText(/NO_ACTION_NEEDED_EMPLOYMENT_AT Tesco\./)).toBeInTheDocument();
-        expect(
-          screen.getByText(/NO_ACTION_NEEDED_VIA_PENSION_OR_PAY_AT PAY AT Tesco/)
-        ).toBeInTheDocument();
-      });
+      expect(
+        screen.getByText(/YOU_DO_NOT_NEED_TAKE_ACTION WE_WILL_CONTINUE_TO_COLLECT_INCOME_TAX THROUGH_YOUR_PAY AT Tesco AND_INCREASE_TFA/)
+      ).toBeInTheDocument();
     });
   });
 
   describe('Given tax details include Before and Now codes', () => {
-    it('Then it correctly finds the tax codes by pyNote', () => {
+    it('Then it correctly finds and formats both tax codes', () => {
       renderComponent();
 
       expect(formatTaxCode).toHaveBeenCalledWith('1250L');
       expect(formatTaxCode).toHaveBeenCalledWith('1280L');
+    });
+  });
+
+  describe('Given the link is clicked', () => {
+    it('Then prevents default and calls redirect to view timeline details', () => {
+      const mockRedirect = jest.fn();
+
+      renderWithRouter(
+        <HowExplainer
+          employerName='HMRC'
+          activeOccupationalPension={false}
+          taxDetails={mockTaxDetails}
+          monthlyEarnings={200}
+          redirectToViewTimelineDetailsPage={mockRedirect}
+        />,
+        {
+          state: { some: 'state' }
+        }
+      );
+
+      const link = screen.getByRole('link', {
+        name: 'CHECK_HOW_WE_WORKED_OUT_YOUR_NEW_CODE_AND_TFA'
+      });
+
+      const event = createEvent.click(link, { bubbles: true, cancelable: true });
+      fireEvent(link, event);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(mockGoTo).toHaveBeenCalledWith(PAYE_ROUTES.RESTRICTED_REDIRECTION.VIEW_TIMELINE_DETAILS, { some: 'state' });
     });
   });
 });

@@ -1,6 +1,7 @@
 import useHMRCExternalLinks from '../../helpers/hooks/HMRCExternalLinks';
 import { useTranslation } from 'react-i18next';
 import BetaBanner from '../../helpers/navbar/banner';
+import { PageTemplate } from 'hmrc-gds-react-components';
 
 export default function MainWrapper({ children, title }) {
   const { t } = useTranslation();
@@ -9,7 +10,7 @@ export default function MainWrapper({ children, title }) {
 
   return (
     <>
-      <main className='govuk-main-wrapper' id='main-content' role='main'>
+      <PageTemplate.Main role='main'>
         <div className='govuk-grid-row'>
           <div className='govuk-grid-column-two-thirds'>
             {children}
@@ -28,7 +29,7 @@ export default function MainWrapper({ children, title }) {
             </p>
           </div>
         </div>
-      </main>
+      </PageTemplate.Main>
       <BetaBanner title={title} />
     </>
   );

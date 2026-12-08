@@ -13,7 +13,7 @@ export default function CategoryD3() {
         <a
           href='https://www.youtube.com/watch?v=sXVaRnrn2eo'
           data-tracking-type='Outbound'
-          data-tracking-target={`${t('WATCH_OUR_VIDEO')} https://www.youtube.com/watch?v=sXVaRnrn2eo`}
+          data-tracking-target='https://www.youtube.com/watch?v=sXVaRnrn2eo'
           target='_blank'
           rel='noreferrer noopener'
           className='govuk-link'

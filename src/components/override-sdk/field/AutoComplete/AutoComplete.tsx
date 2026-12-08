@@ -120,7 +120,6 @@ export default function AutoComplete(props: AutoCompleteProps) {
   const flattenParameters = (params = {}) => {
     const flatParams = {};
     Object.keys(params).forEach(key => {
-      // eslint-disable-next-line
       const { name, value: theVal } = params[key];
       flatParams[name] = theVal;
     });
@@ -162,25 +161,9 @@ export default function AutoComplete(props: AutoCompleteProps) {
     }
   }, [theDatasource]);
 
-  const [currentLang, setCurrentLang] = useState(
-    sessionStorage.getItem('rsdk_locale')?.substring(0, 2).toUpperCase() || 'EN'
-  );
-
-  PCore.getPubSubUtils().subscribe(
-    'languageToggleTriggered',
-    ({ language }) => {
-      setCurrentLang(language.toUpperCase());
-    },
-    ''
-  );
+  const currentLang = sessionStorage.getItem('rsdk_locale')?.substring(0, 2).toUpperCase() || 'EN';
 
   useEffect(() => {
-    // if (currentLang === 'CY') {
-    //   PCore.getLocaleUtils().loadLocaleResources([
-    //     `@BASECLASS!DATAPAGE!${datasource.toUpperCase()}`
-    //   ]);
-    // }
-
     if (!displayMode && listType !== 'associated') {
       getDataPage(datasource, parameters, context).then((results: any) => {
         const optionsData: any[] = [];
@@ -190,11 +173,7 @@ export default function AutoComplete(props: AutoCompleteProps) {
 
         results?.forEach(element => {
           const val = element[displayColumn.primary]?.toString();
-          const valTranslated = PCore.getLocaleUtils().getLocaleValue(
-            val,
-            localePath,
-            translationDataPage
-          );
+          const valTranslated = PCore.getLocaleUtils().getLocaleValue(val, localePath, translationDataPage);
           const obj = {
             key: element[displayColumn.key] || element.pyGUID,
             value: valTranslated
@@ -262,11 +241,7 @@ export default function AutoComplete(props: AutoCompleteProps) {
 
   const inprogressStatus = checkStatus();
 
-  if (
-    hasBeenWrapped &&
-    configAlternateDesignSystem?.ShowChangeLink &&
-    inprogressStatus === 'Open'
-  ) {
+  if (hasBeenWrapped && configAlternateDesignSystem?.ShowChangeLink && inprogressStatus === 'Open') {
     return (
       <GDSCheckAnswers
         label={props.label}
@@ -289,11 +264,7 @@ export default function AutoComplete(props: AutoCompleteProps) {
   }
 
   if (readOnly) {
-    return (
-      selectedOption?.length > 0 && (
-        <ReadOnlyDisplay label={label} value={selectedOption[0]?.value} name={name} />
-      )
-    );
+    return selectedOption?.length > 0 && <ReadOnlyDisplay label={label} value={selectedOption[0]?.value} name={name} />;
   }
 
   return (
