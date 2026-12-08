@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Button from '../../../../components/BaseComponents/Button/Button';
 import { useTranslation } from 'react-i18next';
 import setPageTitle from '../../../../components/helpers/setPageTitleHelpers';
-import { generateKey, formatCurrency } from '../../../../components/helpers/utils';
+import { generateKey, formatCurrency, fetchDataAndError, fetchPAYELanding } from '../../../../components/helpers/utils';
 import MainWrapperFull from '../../../../components/BaseComponents/MainWrapper/MainWrapperFull';
 import i18next from 'i18next';
 import LoadingWrapper from '../../../../components/helpers/LoadingSpinner/LoadingWrapper';
@@ -10,9 +10,11 @@ import CurrentYearTimeLine from './payCurrentYearTimeline';
 import SummaryCard from './payCurrentYearCard';
 import { DetailsTypes } from './PayeCurrentYearTypes';
 import { TimeLineEvent } from '../../../../reuseables/Types/TimeLineEvents';
-import ShutteredServiceWrapper from '../../../../components/AppComponents/ShutterService/ShutteredServiceWrapper';
-import useServiceShuttered from '../../../../components/helpers/hooks/useServiceShuttered';
 import { withPageTracking } from 'hmrc-odx-features-and-functions';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import { IabdOutletContext } from '../../../AppSelector/type/routeTypes';
+import PAYE_ROUTES from '../../../AppSelector/payeRoutes';
+import ErrorMessage from '../ErrorPage/errorMessage';
 
 interface PayeCurrentYearProps {
   employmentTaxData: any;
@@ -22,10 +24,11 @@ interface PayeCurrentYearProps {
   beginUpdateClaim: () => void;
   beginAddPensionClaim: () => void;
   beginUpdatePensionClaim: () => void;
-  beginIntrruptionPage: (
-    d: number,
-    s: (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, path: string) => void,
-    st: string
+  beginIntrruptionPage: (d: number, s: (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, path: string) => void, st: string) => void;
+  beginUpdateEstimatedTaxableIncomePage: (
+    details: DetailsTypes,
+    handleNavClick: (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, path: string) => void,
+    tesUrl: string
   ) => void;
   handleLinkClick: any;
   redirectLandingPage: () => void;
@@ -38,6 +41,7 @@ interface PayeCurrentYearProps {
 
   handleViewDetailsClick: (d: TimeLineEvent, s: string) => void;
   setEmpTaxData: (data: { Customer: any; MDTPURLVALUE: string } | null) => void;
+  backOverride?: string;
 }
 const PayeCurrentYear = (props: PayeCurrentYearProps) => {
   const {
@@ -45,63 +49,60 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
     userFullName,
     dynamicDisabledIABDDetails,
     handleLinkClick,
-    redirectLandingPage,
     redirecLatestEventPage,
     redirectToAllIABDLandingPage,
     beginUpdateClaim,
     beginIntrruptionPage,
+    beginUpdateEstimatedTaxableIncomePage,
     beginClaim,
     beginAddPensionClaim,
     beginUpdatePensionClaim,
     handleViewAllDetailsClick,
     handleUnderstandYourTaxCodeClick,
     handleViewDetailsClick,
-    setEmpTaxData
+    setEmpTaxData,
+    backOverride
   } = props;
+
+  const navigate = useNavigate();
   const { t } = useTranslation();
+  const { setCustomerDetails, customerDetails, setAccessGroup } = useOutletContext<IabdOutletContext>();
   const [currentEmploymentDetails, setCurrentEmploymentDetails] = useState<any[]>([]);
   const [endedEmploymentDetails, setEndedEmploymentDetails] = useState<any[]>([]);
   const [statePensionDetails, setStatePensionDetails] = useState<any[]>([]);
   const [currentPensionDetails, setCurrentPensionDetails] = useState<any[]>([]);
   const [previousPensionDetails, setPreviousPensionDetails] = useState<any[]>([]);
   const [latestTimeLineEvents, setLatestTimeLineEvents] = useState<any>([]);
-  const [pageContentReady, setPageContentReady] = useState<boolean>(false);
-  const [serviceError, setServiceError] = useState<boolean>(false);
-
-  const { serviceShuttered, isLoading } = useServiceShuttered();
-
-  async function fetchDataAndError() {
-    try {
-      const empData = await PCore.getDataPageUtils().getPageDataAsync('D_PAYEDetails', 'root');
-
-      if (empData) {
-        const { Customer, pyURLContent, pyErrors } = empData;
-        const ErrorMsg = pyErrors && pyErrors.pyMessages[0];
-        return { Customer, MDTPURLVALUE: pyURLContent, pyErrors: ErrorMsg };
-      } else {
-        throw new Error('Empty response received');
-      }
-    } catch (error) {
-      console.error('Error fetching employment tax data:', error); // eslint-disable-line no-console
-      return { Customer: null, MDTPURLVALUE: null, pyErrors: null };
-    }
-  }
-
+  const [pageContentReady, setPageContentReady] = useState<boolean>(true);
+  const [serviceError, setServiceError] = useState<string | null>(null);
   async function fetchEmploymentTaxData() {
     try {
-      setPageContentReady(false);
+      setPageContentReady(true);
       const { Customer, MDTPURLVALUE, pyErrors } = await fetchDataAndError();
-      const newData =
-        Customer !== null && Customer !== undefined ? { Customer, MDTPURLVALUE } : null;
-      setServiceError(!!pyErrors);
+      const newData = Customer !== null && Customer !== undefined ? { Customer, MDTPURLVALUE } : null;
+      setServiceError(pyErrors?.pyErrorMessage[0] ?? null);
       setEmpTaxData(newData);
     } catch (error) {
-      console.error(error); // eslint-disable-line no-console
+      console.error(error);
+    } finally {
+      setPageContentReady(false);
+    }
+  }
+  async function fetchPAYELandingData() {
+    try {
+      const data = await fetchPAYELanding();
+      if (data?.Customer) {
+        setCustomerDetails(data?.Customer);
+      }
+      setAccessGroup(data?.pyAccessGroup);
+    } catch (error) {
+      console.log(error);
     }
   }
 
   useEffect(() => {
     fetchEmploymentTaxData();
+    if (!customerDetails) fetchPAYELandingData();
   }, []);
 
   useEffect(() => {
@@ -114,11 +115,9 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
         setStatePensionDetails(taxSummary.StatePensionList || []);
         setCurrentPensionDetails(taxSummary.CurrentPensionList || []);
         setPreviousPensionDetails(taxSummary.PreviousPensionList || []);
-        setPageContentReady(true);
       }
     } catch (error) {
-      console.log('Error processing employment tax data:', error); // eslint-disable-line no-console
-      setPageContentReady(true);
+      console.log('Error processing employment tax data:', error);
     }
     setPageTitle();
   }, [employmentTaxData, i18next.language]);
@@ -128,24 +127,24 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
     handleLinkClick(path);
   };
 
-  const pensionDetails =
-    currentPensionDetails.length > 0 ||
-    previousPensionDetails.length > 0 ||
-    statePensionDetails.length > 0;
+  const pensionDetails = currentPensionDetails.length > 0 || previousPensionDetails.length > 0 || statePensionDetails.length > 0;
 
   return (
-    <ShutteredServiceWrapper serviceIsShuttered={serviceError || serviceShuttered}>
-      <LoadingWrapper
-        pageIsLoading={isLoading || !pageContentReady}
-        spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}
-      >
-        {pageContentReady && (
+    <LoadingWrapper pageIsLoading={pageContentReady} spinnerProps={{ bottomText: t('LOADING'), size: '30px', label: t('LOADING') }}>
+      <>
+        {serviceError && <ErrorMessage />}
+
+        {!serviceError && (
           <>
             <Button
               variant='backlink'
               onClick={e => {
                 e.preventDefault();
-                redirectLandingPage();
+                if (backOverride) {
+                  navigate(backOverride, { replace: true });
+                } else {
+                  navigate(PAYE_ROUTES.ALLOWED_REDIRECTION.LANDING);
+                }
               }}
               key='StartPageBacklink'
               attributes={{ type: 'link' }}
@@ -166,9 +165,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                 />
                 <div className='govuk-grid-row'>
                   <div className='govuk-grid-column-full'>
-                    <h2 className='govuk-heading-l govuk-!-padding-top-5'>
-                      {t('EMPLOYMENT_INCOME')}
-                    </h2>
+                    <h2 className='govuk-heading-l govuk-!-padding-top-5'>{t('EMPLOYMENT_INCOME')}</h2>
                   </div>
                 </div>
 
@@ -180,14 +177,12 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                       </div>
                     )}
                     {currentEmploymentDetails.map((employment, index) => (
-                      <div
-                        className='govuk-grid-row'
-                        key={generateKey(employment.EmployerName, index, 'currentEmp')}
-                      >
+                      <div className='govuk-grid-row' key={generateKey(employment.EmployerName, index, 'currentEmp')}>
                         <SummaryCard
                           details={{ ...employment, index }}
                           type='currentEmp'
                           beginIntrruptionPage={beginIntrruptionPage}
+                          beginUpdateEstimatedTaxableIncomePage={beginUpdateEstimatedTaxableIncomePage}
                           handleNavClick={handleNavClick}
                           handleViewAllDetailsClick={handleViewAllDetailsClick}
                           handleUnderstandYourTaxCodeClick={handleUnderstandYourTaxCodeClick}
@@ -196,20 +191,16 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                     ))}
                     {endedEmploymentDetails.length > 0 && (
                       <div className='govuk-grid-row'>
-                        <h3 className='govuk-heading-m govuk-!-padding-top-5'>
-                          {t('ENDED_EMPLOYMENTS')}
-                        </h3>
+                        <h3 className='govuk-heading-m govuk-!-padding-top-5'>{t('ENDED_EMPLOYMENTS')}</h3>
                       </div>
                     )}
                     {endedEmploymentDetails.map((endedEmployment, index) => (
-                      <div
-                        className='govuk-grid-row'
-                        key={generateKey(endedEmployment.EmployerName, index, 'endedEmp')}
-                      >
+                      <div className='govuk-grid-row' key={generateKey(endedEmployment.EmployerName, index, 'endedEmp')}>
                         <SummaryCard
                           details={{ ...endedEmployment, index }}
                           type='endedEmp'
                           beginIntrruptionPage={beginIntrruptionPage}
+                          beginUpdateEstimatedTaxableIncomePage={beginUpdateEstimatedTaxableIncomePage}
                           handleNavClick={handleNavClick}
                           handleViewAllDetailsClick={handleViewAllDetailsClick}
                           handleUnderstandYourTaxCodeClick={handleUnderstandYourTaxCodeClick}
@@ -226,7 +217,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                 )}
                 <div className='govuk-grid-row'>
                   <div className='govuk-grid-column-full'>
-                    <h3 className='govuk-heading-m'>{t('MANAGE_EMPLOYMENT_INCOME')}</h3>
+                    <h3 className='govuk-heading-m'>{t('MANAGE_EMPLOYMENT_DETAILS')}</h3>
                   </div>
                 </div>
                 {currentEmploymentDetails?.length === 0 ? (
@@ -266,7 +257,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                           }}
                           className='govuk-link'
                         >
-                          {t('ADD_EMP_END_DATE')}
+                          {t('TELL_US_IF_AN_EMPLOYMENT_HAS_ENDED')}
                         </a>
                       </li>
                     )}
@@ -283,10 +274,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                         <h3 className='govuk-heading-m '>{t('CURRENT_PENSION')}</h3>
                       )}
                       {statePensionDetails.map((statePension, index) => (
-                        <div
-                          className='govuk-summary-card'
-                          key={generateKey(statePension.EmployerName, index, 'currentStatePention')}
-                        >
+                        <div className='govuk-summary-card' key={generateKey(statePension.EmployerName, index, 'currentStatePention')}>
                           <div className='govuk-summary-card__title-wrapper'>
                             <h4 className='govuk-summary-card__title'>{t('STATE_PENSION')}</h4>
                           </div>
@@ -294,9 +282,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                             <dl className='govuk-summary-list'>
                               <div className='govuk-summary-list__row '>
                                 <dt className='govuk-summary-list__key'>{t('AMOUNT')}</dt>
-                                <dd className='govuk-summary-list__value'>
-                                  {formatCurrency(statePension.AnnualAmount)}
-                                </dd>
+                                <dd className='govuk-summary-list__value'>{formatCurrency(statePension.AnnualAmount)}</dd>
                               </div>
                             </dl>
                           </div>
@@ -309,6 +295,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                           details={{ ...currentPension, index }}
                           type='currentPension'
                           beginIntrruptionPage={beginIntrruptionPage}
+                          beginUpdateEstimatedTaxableIncomePage={beginUpdateEstimatedTaxableIncomePage}
                           handleNavClick={handleNavClick}
                           handleViewAllDetailsClick={handleViewAllDetailsClick}
                           handleUnderstandYourTaxCodeClick={handleUnderstandYourTaxCodeClick}
@@ -317,21 +304,18 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                       {previousPensionDetails.length > 0 && (
                         <div className='govuk-grid-row'>
                           <div className='govuk-grid-column-full'>
-                            <h3 className='govuk-heading-m govuk-!-padding-top-5'>
-                              {t('ENDED_PENSIONS')}
-                            </h3>
+                            <h3 className='govuk-heading-m govuk-!-padding-top-5'>{t('ENDED_PENSIONS')}</h3>
                           </div>
                         </div>
                       )}
                       {previousPensionDetails.map((previousPension, index) => (
-                        <div
-                          key={generateKey(previousPension.EmployerName, index, 'previousPension')}
-                        >
+                        <div key={generateKey(previousPension.EmployerName, index, 'previousPension')}>
                           <SummaryCard
                             details={{ ...previousPension, index }}
                             type='previousPension'
                             handleNavClick={handleNavClick}
                             beginIntrruptionPage={beginIntrruptionPage}
+                            beginUpdateEstimatedTaxableIncomePage={beginUpdateEstimatedTaxableIncomePage}
                             handleViewAllDetailsClick={handleViewAllDetailsClick}
                             handleUnderstandYourTaxCodeClick={handleUnderstandYourTaxCodeClick}
                           />
@@ -346,7 +330,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                 </div>
                 <div className='govuk-grid-row'>
                   <div className='govuk-grid-column-full'>
-                    <h3 className='govuk-heading-m'>{t('MANAGE_PENSION_INCOME')}</h3>
+                    <h3 className='govuk-heading-m'>{t('MANAGE_PENSION_DETAILS')}</h3>
                   </div>
                 </div>
                 {currentPensionDetails?.length === 0 ? (
@@ -386,7 +370,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                           }}
                           className='govuk-link'
                         >
-                          {t('ADD_PENSION_END_DATE')}
+                          {t('TELL_US_IF_A_PENSION_HAS_ENDED')}
                         </a>
                       </li>
                     )}
@@ -395,9 +379,7 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
                 {!dynamicDisabledIABDDetails && (
                   <div className='govuk-grid-row'>
                     <div className='govuk-grid-column-three-quarters'>
-                      <h2 className='govuk-heading-l govuk-!-padding-top-7'>
-                        {t('OTHER_INCOMES_IABD')}
-                      </h2>
+                      <h2 className='govuk-heading-l govuk-!-padding-top-7'>{t('OTHER_INCOMES_IABD')}</h2>
                       <div className='govuk-inset-text'>
                         <a
                           href='#'
@@ -417,8 +399,8 @@ const PayeCurrentYear = (props: PayeCurrentYearProps) => {
             </MainWrapperFull>
           </>
         )}
-      </LoadingWrapper>
-    </ShutteredServiceWrapper>
+      </>
+    </LoadingWrapper>
   );
 };
 

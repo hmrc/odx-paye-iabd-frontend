@@ -2,6 +2,7 @@ import React from 'react';
 import useHMRCExternalLinks from '../../helpers/hooks/HMRCExternalLinks';
 import { useTranslation } from 'react-i18next';
 import BetaBanner from '../../helpers/navbar/banner';
+import { PageTemplate } from 'hmrc-gds-react-components';
 
 export default function MainWrapperFull({ children, title }) {
   const { t } = useTranslation();
@@ -10,9 +11,9 @@ export default function MainWrapperFull({ children, title }) {
 
   return (
     <>
-      <main className='govuk-main-wrapper' id='main-content' role='main'>
+      <PageTemplate.Main role='main'>
         {children}
-        
+
         <p className='govuk-body govuk-!-margin-bottom-4 govuk-!-margin-top-4'>
           <a
             lang='en'
@@ -26,7 +27,7 @@ export default function MainWrapperFull({ children, title }) {
             {t('PAGE_NOT_WORKING_PROPERLY')} {t('OPENS_IN_NEW_TAB')}
           </a>
         </p>
-      </main>
+      </PageTemplate.Main>
       <BetaBanner title={title} />
     </>
   );

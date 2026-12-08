@@ -19,21 +19,16 @@ const HmrcOdxChangeLink = props => {
     navigateToStepPromise
       .then(() => {
         //  navigate to step success handling
-        console.log('navigation successful'); // eslint-disable-line
+        console.log('navigation successful');
       })
       .catch(error => {
         // navigate to step failure handling
-        // eslint-disable-next-line no-console
         console.log('Change link Navigation failed', error);
       });
   };
 
   return (
-    <div
-      className='govuk-!-margin-bottom-9'
-      style={{ display: 'flex', gap: '20px' }}
-      data-test-id={testID}
-    >
+    <div className='govuk-!-margin-bottom-9' style={{ display: 'flex', gap: '20px' }} data-test-id={testID}>
       <span style={{ marginLeft: 'auto' }}>
         <a href='#' className='govuk-link' onClick={handleOnClick}>
           Change<span className='govuk-visually-hidden'> {label}</span>

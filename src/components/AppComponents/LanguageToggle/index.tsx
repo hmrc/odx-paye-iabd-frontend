@@ -1,34 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import 'dayjs/locale/cy';
-import languageToggle from '../../helpers/languageToggleHelper';
+import setPageTitle from '../../helpers/setPageTitleHelpers';
+import { WelshLanguageToggle } from './WelshLanguageToggle';
+import { convertLanguageCodeToString } from '../../helpers/utils';
+
+declare const PCore: any;
 
 const LanguageToggle = () => {
   const { i18n } = useTranslation();
   let lang = sessionStorage.getItem('rsdk_locale')?.substring(0, 2) || 'en';
   const [selectedLang, setSelectedLang] = useState(lang);
 
-  const changeLanguage = async e => {
+  const changeLanguage = e => {
     e.preventDefault();
+    document.body.focus();
     lang = e.currentTarget.getAttribute('lang');
     setSelectedLang(lang);
-    setSelectedLang(lang);
-    // Bundles specific to IABD
-    const dataBundles = [
-      '@BASECLASS!DATAPAGE!D_LISTREFERENCEDATABYTYPE',
-      'HMRCCONSTELLATION-DATA-EMPLOYMENT!VIEW!WHENWEREYOUPAIDTEMPMISSINGEMP_EMPLOYMENT',
-      'HMRCCONSTELLATION-DATA-EMPLOYMENT!VIEW!EMPLOYMENTSTARTDATETEMPMISSINGEMP_EMPLOYMENT',
-      'HMRCCONSTELLATION-DATA-EMPLOYMENT!VIEW!WHENWEREYOUPAIDTEMPMISSINGEMP_EMPLOYMENT',
-      'HMRCCONSTELLATION-DATA-PERSON!VIEW!PHONENUMBERREADONLY',
-      'HMRC-PAYE-WORK-IABD-MISSINGEMP!VIEW!CHECKYOURANSWERSFIELD',
-      'HMRCCONSTELLATION-DATA-EMPLOYMENT!VIEW!ENTERPAYROLLNUMBERTEMPMISSINGEMP_EMPLOYMENT',
-      'HMRCCONSTELLATION-DATA-EMPLOYMENT!VIEW!PAYROLLIDREADONLY',
-      'HMRCCONSTELLATION-DATA-EMPLOYMENT!VIEW!PAYEREFERENCEREADONLY'
-    ];
-    await languageToggle(lang, i18n, dataBundles);
+    sessionStorage.setItem('rsdk_locale', `${lang}_GB`);
+    dayjs.locale(lang);
+    i18n.changeLanguage(lang).then(() => {
+      setPageTitle();
+    });
+    if (typeof PCore !== 'undefined') {
+      PCore.getEnvironmentInfo().setLocale(`${lang}_GB`);
+      PCore.getPubSubUtils().publish('languageToggleTriggered');
+    }
   };
 
+  // Initialises language value in session storage, and for dayjs
   useEffect(() => {
     if (!sessionStorage.getItem('rsdk_locale')) {
       sessionStorage.setItem('rsdk_locale', `en_GB`);
@@ -44,30 +45,11 @@ const LanguageToggle = () => {
   }, [selectedLang]);
 
   return (
-    <nav id='hmrc-language-toggle' className='hmrc-language-select' aria-label='Language switcher'>
-      <ul className='hmrc-language-select__list'>
-        <li className='hmrc-language-select__list-item'>
-          {selectedLang === 'en' ? (
-            <span aria-current='true'>English</span>
-          ) : (
-            <a href='#' onClick={changeLanguage} lang='en' rel='alternate' className='govuk-link'>
-              <span className='govuk-visually-hidden'>Change the language to English</span>
-              <span aria-hidden='true'>English</span>
-            </a>
-          )}
-        </li>
-        <li className='hmrc-language-select__list-item'>
-          {selectedLang === 'cy' ? (
-            <span aria-current='true'>Cymraeg</span>
-          ) : (
-            <a href='#' onClick={changeLanguage} lang='cy' rel='alternate' className='govuk-link'>
-              <span className='govuk-visually-hidden'>Newid yr iaith ir Gymraeg</span>
-              <span aria-hidden='true'>Cymraeg</span>
-            </a>
-          )}
-        </li>
-      </ul>
-    </nav>
+    <WelshLanguageToggle 
+        currentLanguage={convertLanguageCodeToString(selectedLang)}
+        en={{ handleOnClick: changeLanguage }}
+        cy={{ handleOnClick: changeLanguage }}
+        inServiceNavigation={false}/>
   );
 };
 

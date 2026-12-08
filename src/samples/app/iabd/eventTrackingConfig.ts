@@ -2,19 +2,18 @@ import { useEffect } from 'react';
 import { TrackerConfig, EventType, InteractionTracker } from 'hmrc-odx-features-and-functions';
 
 const callClientActionDataPage = async payload => {
-  if (typeof PCore !== 'undefined') {
-    await PCore.getDataPageUtils().getPageDataAsync(
-      'D_OnClientAction',
-      'root',
-      { ...payload },
-      {
-        invalidateCache: true
-      }
-    );
-  } else {
-    // eslint-disable-next-line no-console
-    console.warn('PCore is not defined');
+  if (typeof PCore === 'undefined') {
+    return;
   }
+
+  await PCore.getDataPageUtils().getPageDataAsync(
+    'D_OnClientAction',
+    'root',
+    { ...payload },
+    {
+      invalidateCache: true
+    }
+  );
 };
 
 /*
@@ -47,8 +46,7 @@ const outboundLinkTracker = setupNewEventTracker({
 const signoutLinkTracker = setupNewEventTracker({
   includeSelectors: ['a[data-tracking-type="Signout"]'],
   events: ['click'],
-  target: () =>
-    `Sign out <${document.querySelector('H1:not(#govuk-timeout-heading)')?.textContent}>`,
+  target: () => `Sign out <${document.querySelector('H1:not(#govuk-timeout-heading)')?.textContent}>`,
   loggedEventType: EventType.Outbound
 });
 

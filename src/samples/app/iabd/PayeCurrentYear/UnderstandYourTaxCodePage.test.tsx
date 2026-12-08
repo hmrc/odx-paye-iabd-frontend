@@ -1,9 +1,31 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import UnderstandYourTaxCodePage from './UnderstandYourTaxCodePage';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
 import { renderHook } from '@testing-library/react-hooks';
 import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
 import { AnalyticsConfigProvider } from 'hmrc-odx-features-and-functions';
+import { mockNavigate } from '../../../../../tests/mocks/routerMocks';
+import renderWithRouter from '../../../../../tests/utils/renderWithRouter';
+
+jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
+  getSdkConfig: jest.fn()
+}));
+
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate
+}));
+
+jest.mock('../../../../components/helpers/LoadingSpinner/LoadingSpinner', () => () => <div>Loading</div>);
+
+jest.mock('hmrc-odx-features-and-functions', () => {
+  const featuresNFMock = jest.requireActual('hmrc-odx-features-and-functions');
+  return {
+    __esModule: true,
+    ...featuresNFMock,
+    withPageTracking: (Component: any) => Component
+  };
+});
 
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
   getSdkConfig: jest.fn()
@@ -100,9 +122,33 @@ describe('Understand your tax code component', () => {
     expect(screen.getByText('BACK')).toBeInTheDocument();
     expect(screen.getByText('YOUR_TAX_CODE_FOR LiDL IS 1257L')).toBeInTheDocument();
     expect(screen.getByText('This is Tax free Amount')).toBeInTheDocument();
-    expect(
-      screen.getByText('YOUR_TAX_FREE_AMOUNT_EMPLOYMENT', { exact: false })
-    ).toBeInTheDocument();
+    expect(screen.getByText('YOUR_TAX_FREE_AMOUNT_EMPLOYMENT', { exact: false })).toBeInTheDocument();
     expect(screen.getByText('PAGE_NOT_WORKING_PROPERLY', { exact: false })).toBeInTheDocument();
+  });
+
+  it('navigates back when clicking the back link', async () => {
+    renderWithRouter(
+      <UnderstandYourTaxCodePage
+        understandYourTaxDetails={
+          {
+            EmployerName: 'Tesco',
+            AssignedTaxCode: '1250L',
+            NetCodedAllowance: 1000,
+            ActiveOccupationalPension: false,
+            EmploymentType: 'PRIMARY'
+          } as any
+        }
+        onBack={jest.fn()}
+        handleLinkClick={jest.fn()}
+        redirectToAllIABDLandingPage={jest.fn()}
+        redirectToDeductionExplainerpage={jest.fn()}
+      />
+    );
+
+    const backLink = await screen.findByText('BACK');
+
+    fireEvent.click(backLink);
+
+    expect(mockNavigate).toHaveBeenCalledWith(-1);
   });
 });

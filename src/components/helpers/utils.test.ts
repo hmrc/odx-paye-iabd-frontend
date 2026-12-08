@@ -1,6 +1,7 @@
 import { act, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {
+  convertLanguageCodeToString,
   formatCurrency,
   generateKey,
   getCurrentLang,
@@ -164,4 +165,20 @@ describe('formatCurrency util function', () => {
     expect(formatCurrency(-1234.56)).toBe('−£1,234.56');
     expect(formatCurrency('-1234.56')).toBe('−£1,234.56');
   });
+
+describe('convertLanguageCodeToString', () => {
+  test('converts "en" to "english"', () => {
+    expect(convertLanguageCodeToString('en')).toBe('english');
+  });
+
+  test('converts "cy" to "welsh"', () => {
+    expect(convertLanguageCodeToString('cy')).toBe('welsh');
+  });
+
+  it('returns "english" for unknown codes', () => {
+    expect(convertLanguageCodeToString('fr')).toBe('english');
+    expect(convertLanguageCodeToString('')).toBe('english');
+    expect(convertLanguageCodeToString('unknown')).toBe('english');
+  });
+});
 });

@@ -14,7 +14,6 @@ export interface LoadingSpinnerProps {
 
 const LoadingSpinner = ({
   size,
-  label,
   topText,
   bottomText,
   topTag,
@@ -24,7 +23,6 @@ const LoadingSpinner = ({
 }: LoadingSpinnerProps) => {
   const TopHeaderTag = topTag || 'h1';
   const BottomTextTag = bottomTag || 'h1';
-  const AccLabel = label || 'loading';
   const BorderColor = borderColor || '#dee0e2';
   const TopBorderColor = topBorderColor || '#1d70b8';
 
@@ -33,14 +31,13 @@ const LoadingSpinner = ({
       <TopHeaderTag className='govuk-heading-s'>{topText}</TopHeaderTag>
       <div
         className='loading-spinner'
-        role='status'
         style={{
           width: size,
           height: size,
           borderColor: BorderColor,
           borderTopColor: TopBorderColor
         }}
-        aria-label={AccLabel}
+        aria-hidden='true'
       >
         <div className='spinner'></div>
       </div>

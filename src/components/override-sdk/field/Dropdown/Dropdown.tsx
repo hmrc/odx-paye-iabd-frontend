@@ -61,16 +61,13 @@ export default function Dropdown(props) {
         }
         setOptions(optionsList);
       } catch (err) {
-        // eslint-disable-next-line no-console
         console.log(err);
       }
     }
     fetchData();
   }, [datasource, value]);
 
-  const metaData = Array.isArray(fieldMetadata)
-    ? fieldMetadata.filter(field => field?.classID === className)[0]
-    : fieldMetadata;
+  const metaData = Array.isArray(fieldMetadata) ? fieldMetadata.filter(field => field?.classID === className)[0] : fieldMetadata;
 
   let displayName = metaData?.datasource?.propertyForDisplayText;
   displayName = displayName?.slice(displayName.lastIndexOf('.') + 1);
@@ -96,19 +93,11 @@ export default function Dropdown(props) {
   };
   const inprogressStatus = checkStatus();
 
-  if (
-    hasBeenWrapped &&
-    configAlternateDesignSystem?.ShowChangeLink &&
-    inprogressStatus === 'Open'
-  ) {
+  if (hasBeenWrapped && configAlternateDesignSystem?.ShowChangeLink && inprogressStatus === 'Open') {
     return (
       <GDSCheckAnswers
         label={props.label}
-        value={thePConn.getLocalizedValue(
-          displayValue,
-          localePath,
-          thePConn.getLocaleRuleNameFromKeys(localeClass, localeContext, localeName)
-        )}
+        value={thePConn.getLocalizedValue(displayValue, localePath, thePConn.getLocaleRuleNameFromKeys(localeClass, localeContext, localeName))}
         name={name}
         stepId={configAlternateDesignSystem.stepId}
         hiddenText={configAlternateDesignSystem.hiddenText}
@@ -129,11 +118,7 @@ export default function Dropdown(props) {
     return (
       <ReadOnlyDisplay
         label={label}
-        value={thePConn.getLocalizedValue(
-          displayValue,
-          localePath,
-          thePConn.getLocaleRuleNameFromKeys(localeClass, localeContext, localeName)
-        )}
+        value={thePConn.getLocalizedValue(displayValue, localePath, thePConn.getLocaleRuleNameFromKeys(localeClass, localeContext, localeName))}
       />
     );
   }
@@ -155,11 +140,7 @@ export default function Dropdown(props) {
       {options.map(option => {
         return (
           <option key={option.key} value={option.key}>
-            {thePConn.getLocalizedValue(
-              option.value,
-              localePath,
-              thePConn.getLocaleRuleNameFromKeys(localeClass, localeContext, localeName)
-            )}
+            {thePConn.getLocalizedValue(option.value, localePath, thePConn.getLocaleRuleNameFromKeys(localeClass, localeContext, localeName))}
           </option>
         );
       })}

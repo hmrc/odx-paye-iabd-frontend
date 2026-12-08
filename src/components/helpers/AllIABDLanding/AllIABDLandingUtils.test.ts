@@ -1,4 +1,9 @@
-import { getContentOnLanguageSelection, getEmploymentName, getEnglishContent, getKey } from './AllIABDLandingUtils';
+import {
+  getContentOnLanguageSelection,
+  getEmploymentName,
+  getEnglishContent,
+  getKey
+} from './AllIABDLandingUtils';
 import { TESObject } from '../../../samples/app/iabd/PayeCurrentYear/PayeCurrentYearTypes';
 import { t } from 'i18next';
 
@@ -65,7 +70,9 @@ describe('getEnglishContent', () => {
   });
 
   test('should return undefined if English content does not exist', () => {
-    const result = getEnglishContent([{ pyKeyString: 'KeyString2', Language: 'CY', Name: 'Welsh Content' }]);
+    const result = getEnglishContent([
+      { pyKeyString: 'KeyString2', Language: 'CY', Name: 'Welsh Content' }
+    ]);
     expect(result).toBeUndefined();
   });
 });

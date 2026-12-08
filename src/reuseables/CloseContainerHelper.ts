@@ -8,7 +8,6 @@ function closeContainer(containerName, skipDirtyCheck) {
   try {
     closeContainerItem(containerName, { skipDirtyCheck });
   } catch (e) {
-    // eslint-disable-next-line
     console.error(`Error occured while attempting to close container ${containerName} - ${e}`);
   }
 }
@@ -26,11 +25,8 @@ function closeActiveWorkareaContainer(skipDirtyCheck) {
   const containerUtils = PCore.getContainerUtils();
   const closeContainerItem = containerUtils.closeContainerItem;
 
-  const activePrimaryContainer =
-    PCore.getContainerUtils().getActiveContainerItemContext('app/primary');
-  const containerName = PCore.getContainerUtils().getActiveContainerItemName(
-    `${activePrimaryContainer}/workarea`
-  );
+  const activePrimaryContainer = PCore.getContainerUtils().getActiveContainerItemContext('app/primary');
+  const containerName = PCore.getContainerUtils().getActiveContainerItemName(`${activePrimaryContainer}/workarea`);
 
   closeContainerItem(containerName, skipDirtyCheck);
 }

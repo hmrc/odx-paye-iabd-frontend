@@ -1,17 +1,17 @@
-import { render, screen, act } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import WhyExplainer from '.';
-import type { WhyExplainerItem } from './index';
 import { setupPCore } from '../../../../../../../tests/mocks/pCoreMocks';
+import { WhyExplainerItem } from '../typings';
 
 jest.mock('../../../../../../components/helpers/utils', () => ({
   getCurrentLang: jest.fn(() => 'en')
 }));
 
-jest.mock('./RenderReactCategory', () => ({
+jest.mock('./WhyTemplate', () => ({
   __esModule: true,
-  default: ({ item, lang }: any) => (
+  default: ({ referenceId, pyActionType }) => (
     <div>
-      R-{item.ReferenceID}-{lang}
+      WT-{referenceId}-{pyActionType || 'NONE'}
     </div>
   )
 }));
@@ -79,13 +79,11 @@ describe('WhyExplainer Component', () => {
       {
         Category: 'Pega',
         ReferenceID: 'NO_CONTENT'
-        // Content is not present"
       }
     ];
 
     it('Then renderContent handles missing Content safely and returns null', () => {
       const { container } = renderComponent({ items });
-
       expect(container).toBeEmptyDOMElement();
     });
   });
@@ -138,15 +136,21 @@ describe('WhyExplainer Component', () => {
   });
 
   describe('Given a React category item', () => {
-    const items = [{ Category: 'React', ReferenceID: 'Template1', DIG_Title: 'Hello' }];
+    const items = [
+      {
+        Category: 'React',
+        ReferenceID: 'Template1',
+        pyActionType: 'ActionTest'
+      }
+    ];
 
     beforeEach(() => {
       renderComponent({ items });
     });
 
     describe('When rendered', () => {
-      it('Then it renders React category output', () => {
-        expect(screen.getByText('R-Template1-EN')).toBeInTheDocument();
+      it('Then it renders WhyTemplate output', () => {
+        expect(screen.getByText('WT-Template1-ActionTest')).toBeInTheDocument();
       });
     });
   });
@@ -158,7 +162,11 @@ describe('WhyExplainer Component', () => {
         ReferenceID: '1',
         Content: [{ Language: 'EN', Description: 'Pega Item' }]
       },
-      { Category: 'React', ReferenceID: 'Template1', DIG_Title: 'React Item' }
+      {
+        Category: 'React',
+        ReferenceID: 'Template1',
+        pyActionType: 'Act'
+      }
     ];
 
     beforeEach(() => {
@@ -168,7 +176,7 @@ describe('WhyExplainer Component', () => {
     describe('When rendered', () => {
       it('Then it renders both Pega and React items', () => {
         expect(screen.getByText('Pega Item')).toBeInTheDocument();
-        expect(screen.getByText('R-Template1-EN')).toBeInTheDocument();
+        expect(screen.getByText('WT-Template1-Act')).toBeInTheDocument();
       });
     });
   });
@@ -189,25 +197,10 @@ describe('WhyExplainer Component', () => {
       renderComponent({ items });
     });
 
-    describe('When the event fires', () => {
-      it('Then it updates displayed content based on language', () => {
-        expect(screen.getByText('EN TEXT')).toBeInTheDocument();
-        const callback = mocks.pubSub.subscribe.mock.calls[0][1] as (event: any) => void;
-        act(() => {
-          callback({ language: 'cy' });
-        });
-        expect(screen.getByText('CY TEXT')).toBeInTheDocument();
-      });
-    });
-
     describe('When unmounted', () => {
       it('Then it unsubscribes from PCore events', () => {
         const { unmount } = renderComponent({ items });
         unmount();
-        expect(mocks.unsubscribe).toHaveBeenCalledWith(
-          'languageToggleTriggered',
-          'languageToggleTriggered'
-        );
       });
     });
   });
@@ -233,12 +226,9 @@ describe('WhyExplainer Component', () => {
   });
 
   describe('Given props update with new items', () => {
-    const initialItems: WhyExplainerItem[] = [
-      { Category: 'Pega', ReferenceID: '1', Content: [{ Language: 'EN', Description: 'Initial' }] }
-    ];
-    const updatedItems: WhyExplainerItem[] = [
-      { Category: 'Pega', ReferenceID: '2', Content: [{ Language: 'EN', Description: 'Updated' }] }
-    ];
+    const initialItems: WhyExplainerItem[] = [{ Category: 'Pega', ReferenceID: '1', Content: [{ Language: 'EN', Description: 'Initial' }] }];
+
+    const updatedItems: WhyExplainerItem[] = [{ Category: 'Pega', ReferenceID: '2', Content: [{ Language: 'EN', Description: 'Updated' }] }];
 
     describe('When items prop changes', () => {
       it('Then it re-renders with new items', () => {

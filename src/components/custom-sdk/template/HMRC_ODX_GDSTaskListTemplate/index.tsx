@@ -39,7 +39,7 @@ export default function HmrcOdxGdsTaskListTemplate(props: HmrcOdxGdsTaskListTemp
     }
   });
 
-  const handleOnClick = (section: string) => {
+  const handleOnClick = (section: any) => {
     getPConnect().setValue('.SelectedTask', section, '', false);
     getPConnect().getActionsApi().finishAssignment(context);
   };

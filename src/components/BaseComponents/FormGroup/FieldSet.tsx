@@ -16,7 +16,8 @@ export default function FieldSet({
   children,
   fieldsetElementProps,
   testProps,
-  isAutoCompleteField
+  isAutoCompleteField,
+  fieldId
 }) {
   const { t } = useTranslation();
   const { instructionText } = useContext(DefaultFormContext);
@@ -24,25 +25,18 @@ export default function FieldSet({
   const [errMessage, setErrorMessage] = useState(errorText);
 
   useEffect(() => {
-    const found = checkErrorMsgs(errorMsgs, name);
-    if (!found) {
+    const found = checkErrorMsgs(errorMsgs, fieldId, name);
+    if (found && !errorText) setErrorMessage(found?.message.message);
+
+    if (!found || errorText) {
       setErrorMessage(errorText);
     }
   }, [errorText, errorMsgs]);
-  const formGroupDivClasses = `govuk-form-group ${
-    errMessage || errorText ? 'govuk-form-group--error' : ''
-  }`.trim();
-  let legendClasses = ` ${
-    legendIsHeading
-      ? 'govuk-fieldset__legend govuk-fieldset__legend--l'
-      : 'govuk-label govuk-label--m'
-  }`.trim();
+  const formGroupDivClasses = `govuk-form-group ${errMessage || errorText ? 'govuk-form-group--error' : ''}`.trim();
+  let legendClasses = ` ${legendIsHeading ? 'govuk-fieldset__legend govuk-fieldset__legend--l' : 'govuk-label govuk-label--m'}`.trim();
 
   legendClasses = isAutoCompleteField && !legendIsHeading ? 'govuk-label' : legendClasses;
-  legendClasses =
-    isAutoCompleteField && legendIsHeading
-      ? 'govuk-fieldset__legend govuk-fieldset__legend--l'
-      : legendClasses;
+  legendClasses = isAutoCompleteField && legendIsHeading ? 'govuk-fieldset__legend govuk-fieldset__legend--l' : legendClasses;
 
   const hintTextExists = !['none', '', null, undefined].includes(hintText);
 
@@ -55,16 +49,11 @@ export default function FieldSet({
   if (errMessage) {
     describedByIDs.push(errorID);
   }
-  const ariaDescBy =
-    describedByIDs.length !== 0 ? { 'aria-describedby': describedByIDs.join(' ') } : {};
+  const ariaDescBy = describedByIDs.length !== 0 ? { 'aria-describedby': describedByIDs.join(' ') } : {};
 
   const getErrMessagePCore = () => {
     if (typeof PCore !== 'undefined' && errMessage) {
-      return PCore.getLocaleUtils().getLocaleValue(
-        errMessage,
-        'Messages',
-        PCore.getLocaleUtils().GENERIC_BUNDLE_KEY
-      );
+      return PCore.getLocaleUtils().getLocaleValue(errMessage, 'Messages', PCore.getLocaleUtils().GENERIC_BUNDLE_KEY);
     }
     return errMessage;
   };
@@ -81,9 +70,7 @@ export default function FieldSet({
             childrenToWrap={label}
           />
         </legend>
-        {instructionText && legendIsHeading && (
-          <InstructionTextComponent instructionText={instructionText} />
-        )}
+        {instructionText && legendIsHeading && <InstructionTextComponent instructionText={instructionText} />}
         {hintTextExists && (
           <div id={hintID} className='govuk-hint'>
             {' '}

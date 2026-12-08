@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import SummaryCard from './payCurrentYearCard';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 import { renderHook } from '@testing-library/react-hooks';
 
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
@@ -95,6 +95,7 @@ describe('payCurrentYearCard Component', () => {
   const type = 'currentEmp';
   let t;
   const beginIntrruptionPage = jest.fn();
+  const beginUpdateEstimatedTaxableIncomePage = jest.fn();
   const handleNavClick = jest.fn();
   const handleViewAllDetailsClick = jest.fn();
   const handleUnderstandYourTaxCodeClick = jest.fn();
@@ -113,6 +114,7 @@ describe('payCurrentYearCard Component', () => {
       handleNavClick,
       handleViewAllDetailsClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleUnderstandYourTaxCodeClick
     };
 
@@ -138,6 +140,7 @@ describe('payCurrentYearCard Component', () => {
       handleNavClick,
       handleViewAllDetailsClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleUnderstandYourTaxCodeClick
     };
 
@@ -156,8 +159,6 @@ describe('payCurrentYearCard Component', () => {
   });
 
   test('renders content in welsh when all the links not available', async () => {
-    // Mocking session storage rsdk_locale val and assigning 'cy' welsh value.
-
     const sessionStorageMock = (() => {
       let store = {};
       return {
@@ -202,6 +203,7 @@ describe('payCurrentYearCard Component', () => {
       handleNavClick,
       handleViewAllDetailsClick,
       beginIntrruptionPage,
+      beginUpdateEstimatedTaxableIncomePage,
       handleUnderstandYourTaxCodeClick
     };
 
@@ -213,9 +215,84 @@ describe('payCurrentYearCard Component', () => {
         </I18nextProvider>
       );
     });
-
     expect(screen.getByText('View payments mock - welsh')).toBeInTheDocument();
     expect(screen.queryByText('understand tax code mock - welsh')).toBeNull();
     expect(screen.queryByText('Update Estimated taxable income - welsh')).toBeNull();
+  });
+
+  describe('SummaryCard – invalid StartDate scenarios', () => {
+    const mockSessionStorage = (() => {
+      let store: Record<string, string> = {};
+      return {
+        getItem: key => store[key] || null,
+        setItem: (key, value) => {
+          store[key] = value.toString();
+        },
+        clear: () => {
+          store = {};
+        },
+        removeItem: key => {
+          delete store[key];
+        }
+      };
+    })();
+
+    beforeEach(() => {
+      Object.defineProperty(window, 'sessionStorage', { value: mockSessionStorage });
+
+      details.StartDate = 'invalid-date';
+    });
+
+    it('WHEN StartDate is invalid AND language is Welsh THEN the Welsh DATE_NOT_AVAILABLE text is shown', async () => {
+      window.sessionStorage.setItem('rsdk_locale', 'cy');
+      t.result.current.i18n.changeLanguage('cy');
+
+      const props = {
+        details,
+
+        type,
+        handleNavClick,
+        handleViewAllDetailsClick,
+        beginIntrruptionPage,
+        beginUpdateEstimatedTaxableIncomePage,
+        handleUnderstandYourTaxCodeClick
+      };
+
+      await act(async () => {
+        render(
+          <I18nextProvider i18n={t.result.current.i18n}>
+            <SummaryCard {...props} />
+          </I18nextProvider>
+        );
+      });
+
+      const expectedWelsh = t.result.current.t('DATE_NOT_AVAILABLE', { lng: 'cy' });
+      expect(screen.getByText(expectedWelsh)).toBeInTheDocument();
+    });
+    it('WHEN StartDate is invalid AND language is English THEN the English DATE_NOT_AVAILABLE text is shown', async () => {
+      window.sessionStorage.setItem('rsdk_locale', 'en');
+      t.result.current.i18n.changeLanguage('en');
+
+      const props = {
+        details,
+        type,
+        handleNavClick,
+        handleViewAllDetailsClick,
+        beginIntrruptionPage,
+        beginUpdateEstimatedTaxableIncomePage,
+        handleUnderstandYourTaxCodeClick
+      };
+
+      await act(async () => {
+        render(
+          <I18nextProvider i18n={t.result.current.i18n}>
+            <SummaryCard {...props} />
+          </I18nextProvider>
+        );
+      });
+
+      const expectedEnglish = t.result.current.t('DATE_NOT_AVAILABLE', { lng: 'en' });
+      expect(screen.getByText(expectedEnglish)).toBeInTheDocument();
+    });
   });
 });

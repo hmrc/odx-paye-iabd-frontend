@@ -3,11 +3,10 @@ const config = {
   apps: {
     paye: {
       iabd: {
-        username: '618348224081',
-        password: 'Ve4VStVdMok2',
+        username: 'Dummy user',
         email: 'zoe.clarke@example.com',
         vatdate: '2009-03-27',
-        selfAssesment: '6151763638',
+        selfAssesment: 'Dummy SA ID',
         individual: {
           firstName: 'Zoe',
           lastName: 'Clarke',
@@ -18,12 +17,12 @@ const config = {
             postcode: 'TS16 1PA'
           }
         },
-        groubID: '152758763227',
-        vatNumber: '968259170',
+        groubID: 'Dummy group ID',
+        vatNumber: 'Dummy VAT number',
         fullname: 'Zoe Clarke',
-        EORI: 'GB799359605368',
-        nino: 'XB531155D',
-        taxId: 'XDIT00518583644'
+        EORI: 'Dummy EORI number',
+        nino: 'Dummy NINO number',
+        taxId: 'Dummy tax ID'
       }
     }
   }

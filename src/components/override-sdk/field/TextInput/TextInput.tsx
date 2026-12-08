@@ -1,13 +1,58 @@
 import { useContext, useEffect, useState } from 'react';
-import GDSTextInput from '../../../BaseComponents/TextInput/TextInput';
+import { TextInput as GDSTextInput } from 'hmrc-gds-react-components';
 import useIsOnlyField from '../../../helpers/hooks/QuestionDisplayHooks';
 import ReadOnlyDisplay from '../../../BaseComponents/ReadOnlyDisplay/ReadOnlyDisplay';
 import { registerNonEditableField } from '../../../helpers/hooks/QuestionDisplayHooks';
 
 import handleEvent from '@pega/react-sdk-components/lib/components/helpers/event-utils';
 import GDSCheckAnswers from '../../../BaseComponents/CheckAnswer/index';
-import { ReadOnlyDefaultFormContext, FieldGroupContext } from '../../../helpers/HMRCAppContext';
-import { checkStatus } from '../../../helpers/utils';
+import { ReadOnlyDefaultFormContext, DefaultFormContext, ErrorMsgContext } from '../../../helpers/HMRCAppContext';
+import { checkErrorMsgs, checkStatus } from '../../../helpers/utils';
+import maxLengthToInputWidthClass from '../../../helpers/MaxLengthToInputWidthClass';
+
+import { useTranslation } from 'react-i18next';
+
+const buildExtraProps = (onChange, value: string, fieldMetadata, configAlternateDesignSystem, inputProps) => {
+  const extraInputProps: {
+    onChange: any;
+    value: any;
+    type?: string;
+    autoComplete?: string;
+    inputMode?: string;
+  } = {
+    onChange,
+    value
+  };
+
+  if (configAlternateDesignSystem?.type || inputProps?.type) {
+    extraInputProps.type = configAlternateDesignSystem?.type || inputProps?.type;
+  } else {
+    extraInputProps.type = 'text';
+  }
+
+  // TODO Investigate more robust way to check if we should display as password
+  if (fieldMetadata?.displayAs === 'pxPassword') {
+    extraInputProps.type = 'password';
+  }
+
+  if (fieldMetadata?.displayAs === 'pxEmail') {
+    extraInputProps.type = 'email';
+
+    extraInputProps['spellcheck'] = 'false';
+  }
+
+  if (fieldMetadata?.displayAs === 'pxPhone') {
+    extraInputProps.type = 'tel';
+  }
+
+  if (configAlternateDesignSystem?.autocomplete) {
+    extraInputProps.autoComplete = configAlternateDesignSystem.autocomplete;
+  } else {
+    extraInputProps.autoComplete = 'off';
+  }
+
+  return extraInputProps;
+};
 
 export default function TextInput(props) {
   const {
@@ -27,12 +72,13 @@ export default function TextInput(props) {
   } = props;
 
   const { hasBeenWrapped } = useContext(ReadOnlyDefaultFormContext);
-  const { isFieldSetPresent } = useContext(FieldGroupContext);
+  const { t } = useTranslation();
   registerNonEditableField(!!disabled);
 
   const localizedVal = PCore.getLocaleUtils().getLocaleValue;
   // @ts-ignore
   const [errorMessage, setErrorMessage] = useState(localizedVal(validatemessage));
+  const { errorMsgs } = useContext(ErrorMsgContext);
 
   useEffect(() => {
     // @ts-ignore
@@ -40,10 +86,19 @@ export default function TextInput(props) {
   }, [validatemessage]);
   const thePConn = getPConnect();
   const actionsApi = thePConn.getActionsApi();
-
+  const DFContext = useContext(DefaultFormContext);
   const propName = thePConn.getStateProps().value;
-  const fieldId = propName?.split('.')?.pop();
+  const fieldId = props.isExtendedDate ? props.fieldId : propName?.split('.')?.pop();
   const formattedPropertyName = name || fieldId;
+
+  useEffect(() => {
+    const found = checkErrorMsgs(errorMsgs, fieldId, formattedPropertyName);
+    if (!found) {
+      setErrorMessage(validatemessage);
+    } else {
+      setErrorMessage(found.message.message);
+    }
+  }, [validatemessage, errorMsgs]);
 
   const handleChange = evt => {
     if (name === 'content-pyPostalCode') {
@@ -56,14 +111,10 @@ export default function TextInput(props) {
   const { isOnlyField, overrideLabel } = useIsOnlyField(props.displayOrder);
   if (isOnlyField && !readOnly) label = overrideLabel.trim() ? overrideLabel : label;
 
-  const maxLength = fieldMetadata?.maxLength;
+  const maxLength = props?.maxLength ?? fieldMetadata?.maxLength; // For Extended Date Component
   const inprogressStatus = checkStatus();
 
-  if (
-    hasBeenWrapped &&
-    configAlternateDesignSystem?.ShowChangeLink &&
-    inprogressStatus === 'Open'
-  ) {
+  if (hasBeenWrapped && configAlternateDesignSystem?.ShowChangeLink && inprogressStatus === 'Open') {
     return (
       <GDSCheckAnswers
         label={props.label}
@@ -86,43 +137,50 @@ export default function TextInput(props) {
   }
 
   if (readOnly) {
-    return (
-      <ReadOnlyDisplay
-        label={label}
-        value={value}
-        name={name}
-        placeholder={placeholder}
-        helperText={helperText}
-      />
-    );
+    return <ReadOnlyDisplay label={label} value={value} name={name} placeholder={placeholder} helperText={helperText} />;
   }
 
   const extraProps = {
     testProps: { 'data-test-id': testId },
-    extraLabelClasses: !isFieldSetPresent ? 'govuk-label--m' : ''
+    labelClasses: !DFContext?.displayAsSingleQuestion ? 'govuk-label--m' : ''
   };
 
-  const extraInputProps: { onChange: any; value: any; type?: string; autoComplete?: string } = {
-    onChange,
-    value
+  const extraInputProps = buildExtraProps(onChange, value, fieldMetadata, configAlternateDesignSystem, inputProps);
+
+  const keyHandler = e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+    }
   };
 
-  if (configAlternateDesignSystem?.type || inputProps?.type) {
-    extraInputProps.type = configAlternateDesignSystem?.type || inputProps?.type;
-  } else {
-    extraInputProps.type = 'text';
-  }
-
-  // TODO Investigate more robust way to check if we should display as password
-  if (fieldMetadata?.displayAs === 'pxPassword') {
-    extraInputProps.type = 'password';
-  }
-
-  if (configAlternateDesignSystem?.autocomplete || inputProps?.autoComplete) {
-    extraInputProps.autoComplete =
-      configAlternateDesignSystem?.autocomplete || inputProps?.autoComplete;
-  } else {
-    extraInputProps.autoComplete = 'off';
+  // For Extended Date Component
+  if (props.isExtendedDate) {
+    let cssName: string = maxLengthToInputWidthClass(maxLength);
+    if (props.isExtendedDate && !props.showErrors && validatemessage) {
+      cssName = `${props.className} govuk-input--error`;
+    }
+    extraInputProps.inputMode = props.inputMode;
+    extraInputProps.type = props.type;
+    extraInputProps.autoComplete = 'on';
+    return (
+      <GDSTextInput
+        inputProps={{
+          ...inputProps,
+          ...extraInputProps,
+          'data-test-id': testId,
+          onKeyDown: keyHandler,
+          className: cssName
+        }}
+        hintText={helperText}
+        errorText='' // Hide the error message above the input field when using Extended Date Component
+        label={label}
+        labelIsHeading={isOnlyField}
+        name={formattedPropertyName}
+        id={fieldId}
+        onBlur={e => handleChange(e)}
+        errorPrefix={t('ERROR')}
+      />
+    );
   }
 
   return (
@@ -137,10 +195,11 @@ export default function TextInput(props) {
       labelIsHeading={isOnlyField}
       name={formattedPropertyName}
       maxLength={maxLength}
-      fieldId={fieldId}
+      id={fieldId}
       onBlur={e => handleChange(e)}
       {...extraProps}
       disabled={disabled || false}
+      errorPrefix={t('ERROR')}
     />
   );
 }

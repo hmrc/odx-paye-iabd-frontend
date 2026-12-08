@@ -1,26 +1,17 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import PropTypes from 'prop-types';
 import dayjs from 'dayjs';
-import {
-  getServiceShutteredStatus,
-  scrollToTop,
-  shouldRemoveFormTagForReadOnly
-} from '../../../helpers/utils';
+import { scrollToTop, shouldRemoveFormTagForReadOnly } from '../../../helpers/utils';
 import ErrorSummary from '../../../BaseComponents/ErrorSummary/ErrorSummary';
-import {
-  DateErrorFormatter,
-  DateErrorTargetFields
-} from '../../../helpers/formatters/DateErrorFormatter';
+import { DateErrorFormatter, DateErrorTargetFields } from '../../../helpers/formatters/DateErrorFormatter';
 import setPageTitle from '../../../helpers/setPageTitleHelpers';
 import { SdkComponentMap } from '@pega/react-sdk-components/lib/bridge/helpers/sdk_component_map';
 import useIsOnlyField from '../../../helpers/hooks/QuestionDisplayHooks';
 import MainWrapper from '../../../BaseComponents/MainWrapper';
 
-import { ErrorMsgContext } from '../../../helpers/HMRCAppContext';
-import useServiceShuttered from '../../../helpers/hooks/useServiceShuttered';
+import { ErrorMsgContext, Errors } from '../../../helpers/HMRCAppContext';
 import StoreContext from '@pega/react-sdk-components/lib/bridge/Context/StoreContext';
 import { useTranslation } from 'react-i18next';
-import ShutterServicePage from '../../../AppComponents/ShutterService/ShutterServicePage';
 
 export interface ErrorMessageDetails {
   message: string;
@@ -41,7 +32,6 @@ export default function Assignment(props) {
   const thePConn = getPConnect();
   const [actionButtons, setActionButtons] = useState<any>({});
   const { t } = useTranslation();
-  const {serviceShuttered, isLoading} = useServiceShuttered();
   const { setAssignmentPConnect }: any = useContext(StoreContext);
   const AssignmentCard = SdkComponentMap.getLocalComponentMap().AssignmentCard
     ? SdkComponentMap.getLocalComponentMap().AssignmentCard
@@ -51,8 +41,7 @@ export default function Assignment(props) {
   const localizedVal = PCore.getLocaleUtils().getLocaleValue;
 
   const localeCategory = 'Assignment';
-  const localeReference =
-    `${getPConnect().getCaseInfo().getClassName()}!CASE!${getPConnect().getCaseInfo().getName()}`.toUpperCase();
+  const localeReference = `${getPConnect().getCaseInfo().getClassName()}!CASE!${getPConnect().getCaseInfo().getName()}`.toUpperCase();
 
   // store off bound functions to above pointers
   const finishAssignment = actionsAPI.finishAssignment.bind(actionsAPI);
@@ -63,7 +52,6 @@ export default function Assignment(props) {
 
   const isOnlyFieldDetails = useIsOnlyField(null, children); // .isOnlyField;
   const [errorMessages, setErrorMessages] = useState<OrderedErrorMessage[]>([]);
-  const [serviceShutteredStatus, setServiceShutteredStatus] = useState(serviceShuttered);
 
   const context = getPConnect().getContextName();
 
@@ -73,13 +61,8 @@ export default function Assignment(props) {
     return () => setAssignmentPConnect(null);
   }, [containerItemName]);
 
-  useEffect(() => {
-    setServiceShutteredStatus(serviceShuttered);
-  }, [serviceShuttered]);
-
   const callLocalActionSilently = async () => {
-    const { invokeRestApi, invokeCustomRestApi, getCancelTokenSource, isRequestCanceled } =
-      PCore.getRestClient();
+    const { invokeRestApi, invokeCustomRestApi, getCancelTokenSource, isRequestCanceled } = PCore.getRestClient();
     const cancelTokenSource = getCancelTokenSource();
     const lang = sessionStorage.getItem('rsdk_locale')?.substring(0, 2) || 'en';
     const LOCAL_ACTION_NAME = lang === 'en' ? 'SwitchLanguageToEnglish' : 'SwitchLanguageToWelsh';
@@ -126,30 +109,19 @@ export default function Assignment(props) {
     // this will refresh the case view and load all required translations
     try {
       await callLocalActionSilently();
-      await thePConn
-        .getActionsApi()
-        .refreshCaseView(thePConn.getCaseInfo()?.getKey(), '', thePConn.getPageReference(), {
-          autoDetectRefresh: true
-        });
+      await thePConn.getActionsApi().refreshCaseView(thePConn.getCaseInfo()?.getKey(), '', thePConn.getPageReference(), {
+        autoDetectRefresh: true
+      });
       // emit this event to reload the react component forcefully
       PCore.getPubSubUtils().publish('forceRefreshRootComponent');
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Error in refreshView: ', error);
     }
   }
 
   useEffect(() => {
-    PCore.getPubSubUtils().subscribe(
-      'languageToggleTriggered',
-      refreshView,
-      'languageToggleTriggered'
-    );
-    PCore.getPubSubUtils().subscribe(
-      'callLocalActionSilently',
-      callLocalActionSilently,
-      'callLocalActionSilently'
-    );
+    PCore.getPubSubUtils().subscribe('languageToggleTriggered', refreshView, 'languageToggleTriggered');
+    PCore.getPubSubUtils().subscribe('callLocalActionSilently', callLocalActionSilently, 'callLocalActionSilently');
 
     return () => {
       PCore.getPubSubUtils().unsubscribe('languageToggleTriggered', 'languageToggleTriggered');
@@ -172,9 +144,6 @@ export default function Assignment(props) {
 
   if (caseInfo?.assignments?.length > 0) {
     containerName = caseInfo.assignments[0].name;
-
-    // const firstActionId = caseInfo.assignments[0]?.actions[0]?.ID.toUpperCase();
-    // headerLocaleLocation = `${caseInfo.caseTypeID.toUpperCase()}!VIEW!${firstActionId}`;
   }
 
   useEffect(() => {
@@ -201,8 +170,7 @@ export default function Assignment(props) {
     const errorStateProps = [];
 
     const formFields = PCore.getContextTreeManager().getFieldsList(context);
-    const processName =
-      PCore.getStore().getState().data[context].caseInfo.assignments[0].processName;
+    const processName = PCore.getStore().getState().data[context].caseInfo.assignments[0].processName;
 
     for (const [, value] of formFields) {
       const { propertyName, pageReference, componentName: type, index: displayOrder } = value.props;
@@ -218,20 +186,15 @@ export default function Assignment(props) {
 
       if (errorMessagesList.length > 0) {
         errorMessagesList.forEach(error => {
-          validateMessage =
-            validateMessage +
-            (validateMessage.length > 0 ? '. ' : '') +
-            localizedVal(error.message, 'Messages');
+          validateMessage = validateMessage + (validateMessage.length > 0 ? '. ' : '') + localizedVal(error.message, 'Messages');
         });
       }
 
-      // eslint-disable-next-line no-continue
       if (!validateMessage) continue;
 
-      const formattedPropertyName = propertyName.includes('.')
-        ? propertyName.split('.').pop()
-        : null;
+      const formattedPropertyName = propertyName.includes('.') ? propertyName.split('.').pop() : null;
       let fieldId = formattedPropertyName;
+      const formattedPageReference = pageReference.split('.').pop();
 
       if (type === 'Date') {
         const DateErrorTargetFieldId = DateErrorTargetFields(validateMessage);
@@ -243,19 +206,31 @@ export default function Assignment(props) {
         }
         validateMessage = DateErrorFormatter(validateMessage, processName);
       } else if (type === 'Checkbox') {
-        const formattedPageReference = pageReference.split('.').pop();
-        fieldId = `${formattedPageReference}-${fieldId}`;
+        fieldId = `${formattedPageReference}-${formattedPropertyName}`;
+      } else if (type === 'TextInput' && ['Day', 'Month', 'Year'].includes(fieldId)) {
+        // Check for Extended Date Component TextInput only
+        fieldId = `${formattedPageReference}-${formattedPropertyName}`;
       }
 
-      errorStateProps.push({
-        message: {
-          message: localizedVal(validateMessage),
-          pageReference,
-          fieldId,
-          propertyName
-        },
-        displayOrder
-      });
+      const localizedMessage = localizedVal(validateMessage);
+
+      // Remove duplicate error messages for extended date component
+      const isDuplicate: boolean = errorStateProps.some(
+        (err: Errors): boolean => err.message.message === localizedMessage && err.message.pageReference === pageReference
+      );
+
+      if (!isDuplicate) {
+        // @ts-ignore
+        errorStateProps.push({
+          message: {
+            message: localizedMessage,
+            pageReference,
+            fieldId,
+            propertyName
+          },
+          displayOrder
+        });
+      }
     }
 
     setErrorMessages([...errorStateProps]);
@@ -288,26 +263,6 @@ export default function Assignment(props) {
     }
   }, [children]);
 
-  useEffect(() => {
-    PCore?.getPubSubUtils().subscribe(
-      'CUSTOM_EVENT_CYA_CHANGE_INITIATED',
-      async responseCallback => {
-        const serviceStatusResponse = await getServiceShutteredStatus();
-
-        responseCallback.resolve(serviceStatusResponse);
-
-        setServiceShutteredStatus(serviceStatusResponse);
-      },
-      'CUSTOM_EVENT_CYA_CHANGE_INITIATED'
-    );
-    return () => {
-      PCore.getPubSubUtils().unsubscribe(
-        'CUSTOM_EVENT_CYA_CHANGE_INITIATED',
-        'CUSTOM_EVENT_CYA_CHANGE_INITIATED'
-      );
-    };
-  }, []);
-
   function showErrorSummary() {
     setErrorMessages([]);
     checkErrorMessages();
@@ -315,19 +270,11 @@ export default function Assignment(props) {
 
   function onSaveActionSuccess(data) {
     actionsAPI.cancelAssignment(itemKey).then(() => {
-      PCore.getPubSubUtils().publish(
-        PCore.getConstants().PUB_SUB_EVENTS.CASE_EVENTS.CREATE_STAGE_SAVED,
-        data
-      );
+      PCore.getPubSubUtils().publish(PCore.getConstants().PUB_SUB_EVENTS.CASE_EVENTS.CREATE_STAGE_SAVED, data);
     });
   }
 
   async function buttonPress(sAction: string, sButtonType: string) {
-    const serviceStatusResponse = await getServiceShutteredStatus();
-    if (serviceStatusResponse) {
-      PCore.getPubSubUtils().publish('CUSTOM_EVENT_PAGE_NAVIGATION'); // Triggering an event on page navigation
-    }
-
     if (sButtonType === 'secondary') {
       switch (sAction) {
         case 'navigateToStep': {
@@ -354,9 +301,7 @@ export default function Assignment(props) {
 
           savePromise
             .then(() => {
-              const caseType = thePConn
-                .getCaseInfo()
-                .c11nEnv.getValue(PCore.getConstants().CASE_INFO.CASE_TYPE_ID);
+              const caseType = thePConn.getCaseInfo().c11nEnv.getValue(PCore.getConstants().CASE_INFO.CASE_TYPE_ID);
               onSaveActionSuccess({ caseType, caseID, assignmentID });
               scrollToTop();
             })
@@ -404,26 +349,20 @@ export default function Assignment(props) {
           break;
       }
     } else if (sButtonType === 'primary') {
-      // eslint-disable-next-line sonarjs/no-small-switch
       switch (sAction) {
         case 'finishAssignment': {
-          const status = await getServiceShutteredStatus();
-          if (status) {
-            setServiceShutteredStatus(status);
-          } else {
-            const finishPromise = finishAssignment(itemKey);
+          const finishPromise = finishAssignment(itemKey);
 
-            finishPromise
-              .then(() => {
-                scrollToTop();
-                PCore.getPubSubUtils().publish('CustomAssignmentFinished');
-              })
-              .catch(() => {
-                scrollToTop();
-                showErrorSummary();
-                PCore.getPubSubUtils().publish('CustomAssignmentFinishedError');
-              });
-          }
+          finishPromise
+            .then(() => {
+              scrollToTop();
+              PCore.getPubSubUtils().publish('CustomAssignmentFinished');
+            })
+            .catch(() => {
+              scrollToTop();
+              showErrorSummary();
+              PCore.getPubSubUtils().publish('CustomAssignmentFinishedError');
+            });
           break;
         }
 
@@ -443,8 +382,7 @@ export default function Assignment(props) {
       if (dateField) {
         dateField?.forEach(field => {
           const childPagRef = childPconnect.getPageReference();
-          const pageRef =
-            thePConn.getPageReference() === childPagRef ? thePConn.getPageReference() : childPagRef;
+          const pageRef = thePConn.getPageReference() === childPagRef ? thePConn.getPageReference() : childPagRef;
           const storedRefName = field.name?.replace(pageRef, '');
           const storedDateValue = childPconnect.getValue(`.${storedRefName}`);
           if (!dayjs(storedDateValue, 'YYYY-MM-DD', true).isValid()) {
@@ -464,7 +402,21 @@ export default function Assignment(props) {
       'CUSTOM_EVENT_BACK'
     );
 
-    return function cleanup() {
+    PCore?.getPubSubUtils().subscribe(
+      "CUSTOM_EVENT_CYA_CHANGE_INITIATED",
+      async (responseCallback) => {
+        if (responseCallback && typeof responseCallback.resolve === 'function') {
+        responseCallback.resolve(true);
+        }
+      },
+      "CUSTOM_EVENT_CYA_CHANGE_INITIATED",
+    );
+
+    return () => {
+      PCore.getPubSubUtils().unsubscribe(
+        "CUSTOM_EVENT_CYA_CHANGE_INITIATED",
+        "CUSTOM_EVENT_CYA_CHANGE_INITIATED",
+      );
       PCore.getPubSubUtils().unsubscribe('CUSTOM_EVENT_BACK');
     };
   }, []);
@@ -495,44 +447,32 @@ export default function Assignment(props) {
 
   const serviceNameMap = {
     'HMRC-PAYE-Work-IABD-MissingEmp': 'ADD_A_MISSING_EMPLOYER',
-    'HMRC-PAYE-Work-IABD-UpdateEmpLeavingDate': 'ADD_EMP_END_DATE',
+    'HMRC-PAYE-Work-IABD-UpdateEmpLeavingDate': 'TELL_US_IF_AN_EMPLOYMENT_HAS_ENDED',
     'HMRC-PAYE-Work-IABD-AddPension': 'ADD_A_MISSING_PENSION',
-    'HMRC-PAYE-Work-IABD-RemovePension': 'ADD_PENSION_END_DATE'
+    'HMRC-PAYE-Work-IABD-RemovePension': 'TELL_US_IF_A_PENSION_HAS_ENDED'
   };
 
   const subServiceName = serviceNameMap[caseID] || '';
 
   return (
-    <>
-      {serviceShutteredStatus ? (
-        <ShutterServicePage />
-      ) : (
-        <div id='Assignment'>
-          <MainWrapper title={t(subServiceName, { lng: 'en' })}>
-            {errorMessages.length > 0 && (
-              <ErrorSummary
-                errors={errorMessages.map(item =>
-                  localizedVal(item.message, localeCategory, localeReference)
-                )}
-              />
-            )}
-            <h2 className='govuk-caption-l hmrc-caption-l'>
-              <span className='govuk-visually-hidden'> {t('THIS_SECTION_IS')}</span>
-              {t(`${subServiceName}`)}
-            </h2>
+    <div id='Assignment'>
+      <MainWrapper title={t(subServiceName, { lng: 'en' })}>
+        {errorMessages.length > 0 && <ErrorSummary errors={errorMessages.map(item => localizedVal(item.message, localeCategory, localeReference))} />}
+        <h2 className='govuk-caption-l hmrc-caption-l'>
+          <span className='govuk-visually-hidden'> {t('THIS_SECTION_IS')}</span>
+          {t(`${subServiceName}`)}
+        </h2>
 
-            {(!isOnlyFieldDetails.isOnlyField ||
-              containerName?.toLowerCase().includes('check your answer') ||
-              containerName?.toLowerCase().includes('declaration')) && (
-              <h1 className='govuk-heading-l' style={{ marginBlockStart: '1rem' }}>
-                {localizedVal(containerName, 'Assignment', '@BASECLASS!GENERIC!PYGENERICFIELDS')}
-              </h1>
-            )}
-            {shouldRemoveFormTag ? renderAssignmentCard() : <form>{renderAssignmentCard()}</form>}
-          </MainWrapper>
-        </div>
-      )}
-    </>
+        {(!isOnlyFieldDetails.isOnlyField ||
+          containerName?.toLowerCase().includes('check your answer') ||
+          containerName?.toLowerCase().includes('declaration')) && (
+          <h1 className='govuk-heading-l' style={{ marginBlockStart: '1rem' }}>
+            {localizedVal(containerName, 'Assignment')}
+          </h1>
+        )}
+        {shouldRemoveFormTag ? renderAssignmentCard() : <form>{renderAssignmentCard()}</form>}
+      </MainWrapper>
+    </div>
   );
 }
 

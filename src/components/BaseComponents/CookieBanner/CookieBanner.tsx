@@ -3,12 +3,14 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { setUserConsentCookie } from '../../helpers/cookie';
 import { enableGATracking, pushGAConsent } from '../../helpers/analyticsTracking';
+import PAYE_ROUTES from '../../../samples/AppSelector/payeRoutes';
 
 const CookieBanner = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const { t } = useTranslation();
-  const isLocationCookies: boolean = useLocation().pathname === '/cookies';
+  const isLocationCookies: boolean = useLocation().pathname === PAYE_ROUTES.COOKIES;
+
   useEffect(() => {
     // Check if the userConsent cookie exists
     const existingCookie = document.cookie.split('; ').find(row => row.startsWith('userConsent='));
@@ -76,7 +78,7 @@ const CookieBanner = () => {
                   <Link
                     className='govuk-link'
                     target='_blank'
-                    to='/cookies'
+                    to={PAYE_ROUTES.COOKIES}
                     rel='noreferrer noopener'
                   >
                     {t('COOKIE_BANNER.CTA_VIEW')} {t('OPENS_IN_NEW_TAB')}
@@ -106,7 +108,7 @@ const CookieBanner = () => {
                               <Link
                                 className='govuk-link'
                                 target='_blank'
-                                to='/cookies'
+                                to={PAYE_ROUTES.COOKIES}
                                 rel='noreferrer noopener'
                               ></Link>
                             )

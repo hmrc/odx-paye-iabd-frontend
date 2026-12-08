@@ -26,6 +26,11 @@ module.exports = (env, argv) => {
       filename: 'index.html',
 
       baseUrl: './'
+    }),
+    new HtmlWebpackPlugin({
+      template: './src/welsh.html',
+      filename: 'welsh.html',
+      baseUrl: './'
     })
   );
 
@@ -57,15 +62,9 @@ module.exports = (env, argv) => {
         },
 
         {
-          from: './node_modules/govuk-frontend/dist/govuk/assets/images',
-
-          to: 'assets/images/'
-        },
-
-        {
-          from: './node_modules/govuk-frontend/dist/govuk/assets/fonts',
-
-          to: 'assets/fonts/'
+          from: './assets/images',
+          to: 'assets/images/',
+          noErrorOnMissing: true
         },
 
         {
@@ -73,7 +72,9 @@ module.exports = (env, argv) => {
 
           to() {
             return Promise.resolve('constellation/icons/[name][ext]');
-          }
+          },
+
+          noErrorOnMissing: true
         },
 
         {
@@ -153,9 +154,7 @@ module.exports = (env, argv) => {
         algorithm: 'gzip',
 
         test: /\.js$|\.ts$|\.css$|\.html$/,
-
-        exclude: /constellation-core.*.js|bootstrap-shell.js|531.*.js/,
-
+        exclude: /constellation-core.*.js|bootstrap-shell.js|libphonenumber.*.js/,
         threshold: 10240,
 
         minRatio: 0.8
@@ -169,9 +168,7 @@ module.exports = (env, argv) => {
         algorithm: 'brotliCompress',
 
         test: /\.(js|ts|css|html|svg)$/,
-
-        exclude: /constellation-core.*.js|bootstrap-shell.js|531.*.js/,
-
+        exclude: /constellation-core.*.js|bootstrap-shell.js|libphonenumber.*.js/,
         compressionOptions: {
           params: {
             [zlib.constants.BROTLI_PARAM_QUALITY]: 11
@@ -224,8 +221,14 @@ module.exports = (env, argv) => {
       host: 'localhost',
 
       port: 3502,
-
-      open: false
+      open: false,
+      client: {
+        overlay: {
+          errors: false,
+          warnings: false,
+          runtimeErrors: false
+        }
+      }
     },
 
     devtool: argv.mode === 'production' ? false : 'inline-source-map',
@@ -234,8 +237,8 @@ module.exports = (env, argv) => {
 
     output: {
       filename: '[name].bundle.js',
-
-      path: path.resolve(__dirname, 'dist') // publicPath: publicPathValue
+      path: path.resolve(__dirname, 'dist'),
+      clean: true
     },
 
     module: {
@@ -264,10 +267,8 @@ module.exports = (env, argv) => {
 
             path.resolve(__dirname, 'node_modules/react-datepicker'),
 
-            path.resolve(
-              __dirname,
-              'node_modules/@pega/react-sdk-components/lib'
-            ) /* needed to resolve CSS files in new SDK packaging */
+            path.resolve(__dirname, 'node_modules/@pega/react-sdk-components/lib') /* needed to resolve CSS files in new SDK packaging */,
+            path.resolve(__dirname, 'node_modules/hmrc-gds-react-components')
           ],
 
           use: ['style-loader', 'css-loader']
@@ -321,15 +322,9 @@ module.exports = (env, argv) => {
         },
 
         {
-          test: /\.d.ts$/ /* latest react-sdk-components needs to ignore compiling .d.ts and .map files */,
-          use: [],
-          exclude: /node_modules/
-        },
-
-        {
-          test: /\.map$/ /* latest react-sdk-components needs to ignore compiling .d.ts and .map files */,
-          use: [],
-          exclude: /node_modules/
+          test: /\.(d\.ts|map)$/,
+          use: 'ignore-loader',
+          include: /node_modules/
         }
       ]
     } /* optimization: { splitChunks: { chunks: "all", minSize: 600000,  maxSize: 200000} }, */,

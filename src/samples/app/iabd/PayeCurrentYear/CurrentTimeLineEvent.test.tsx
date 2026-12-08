@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
-import { act } from 'react-dom/test-utils';
+import {act} from 'react';
 import CurrentTimeLineEvent from './CurrentTimeLineEvent';
 import { formatDate } from '../../../../components/helpers/utils';
 import RenderTimeLineEventHeading from './RenderTimeLineEventHeading';

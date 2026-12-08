@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface CategoryD9Props {
-  handleDetailExplainerLinkClick: (content: string) => void;
+  handleDetailExplainerLinkClick: (e, content: string) => void;
 }
 
 export default function CategoryD9({ handleDetailExplainerLinkClick }: CategoryD9Props) {
@@ -19,7 +19,7 @@ export default function CategoryD9({ handleDetailExplainerLinkClick }: CategoryD
         <a
           href='#'
           className='govuk-link'
-          onClick={() => handleDetailExplainerLinkClick(componentName)}
+          onClick={e => handleDetailExplainerLinkClick(e, componentName)}
         >
           {linkName}
         </a>

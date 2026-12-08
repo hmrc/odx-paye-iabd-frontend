@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import FieldSet from '../../../BaseComponents/FormGroup/FieldSet';
 import handleEvent from '@pega/react-sdk-components/lib/components/helpers/event-utils';
 import useIsOnlyField from '../../../helpers/hooks/QuestionDisplayHooks';
 import ReadOnlyDisplay from '../../../BaseComponents/ReadOnlyDisplay/ReadOnlyDisplay';
-import { FieldGroupContext } from '../../../helpers/HMRCAppContext';
+import { FieldGroupContext, ErrorMsgContext, ErrorMessage } from '../../../helpers/HMRCAppContext';
 
 declare const PCore: any;
 
@@ -16,10 +16,23 @@ export default function Group(props) {
 
   const { isOnlyField } = useIsOnlyField(props.displayOrder);
 
-  const formattedContext = thePConn.options.pageReference
-    ? thePConn.options.pageReference.split('.').pop()
-    : '';
+  const formattedContext = thePConn.options.pageReference ? thePConn.options.pageReference.split('.').pop() : '';
 
+  // This is added to distinguish the extended date template from a normal field group as duplicate error is coming for non extended date field
+  const extendedDateTemplateName = 'CaptureDate';
+  const isExtendedDateTemplate = thePConn?.getMetadata()?.children?.[0]?.config?.name === extendedDateTemplateName;
+
+  const { errorMsgs } = useContext(ErrorMsgContext);
+
+  const childPConn = props.children[0]?.props.getPConnect();
+  const pageReference: string = childPConn?.getPageReference(); // caseInfo.content
+  const childName: string = childPConn?.getMetadata().config.context; // .POCDateOfBirth
+  const childPageReference = `${pageReference}${childName}`; // caseInfo.content.POCDateOfBirth
+
+  const errorMessages: ErrorMessage = errorMsgs.find(err => err.message?.pageReference === childPageReference)?.message || {};
+  // {message: 'Your Date of Birth must include a day', pageReference: 'caseInfo.content.POCDateOfBirth', fieldId: 'POCDateOfBirth-Day', propertyName: '.Day'}
+
+  const { message } = errorMessages;
   // Doesn't seem that state change on children (checkboxes) causes refresh on the containing group,
   // working around with this for now
   useEffect(() => {
@@ -89,9 +102,7 @@ export default function Group(props) {
           })[0]?.message
         );
 
-        const formattedPropertyName =
-          childPConnect.getStateProps().value &&
-          childPConnect.getStateProps().value.split('.').pop();
+        const formattedPropertyName = childPConnect.getStateProps().value && childPConnect.getStateProps().value.split('.').pop();
 
         // Points error summary link to first checkbox in group
         if (!firstOptionPropertyName) {
@@ -145,8 +156,9 @@ export default function Group(props) {
           hintText={instructions}
           label={heading}
           legendIsHeading={isOnlyField}
-          errorText={errors.join(' ').trim() !== '' ? errors.join(' ').trim() : null}
+          errorText={isExtendedDateTemplate && message ? message : errors.join(' ').trim() || null}
           {...props}
+          name={childName}
         >
           {children}
         </FieldSet>

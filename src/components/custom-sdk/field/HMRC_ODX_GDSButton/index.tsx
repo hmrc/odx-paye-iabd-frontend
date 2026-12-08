@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unused-prop-types */
 import Button from '../../../BaseComponents/Button/Button';
 import React from 'react';
 import FieldValueList from '@pega/react-sdk-components/lib/components/designSystemExtension/FieldValueList';

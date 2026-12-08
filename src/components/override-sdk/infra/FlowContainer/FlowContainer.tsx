@@ -7,11 +7,7 @@ import StoreContext from '@pega/react-sdk-components/lib/bridge/Context/StoreCon
 import DayjsUtils from '@date-io/dayjs';
 import { MuiPickersUtilsProvider } from '@material-ui/pickers';
 
-import {
-  addContainerItem,
-  showBanner,
-  hasContainerItems
-} from '@pega/react-sdk-components/lib/components/infra/Containers/FlowContainer/helpers';
+import { addContainerItem, showBanner, hasContainerItems } from '@pega/react-sdk-components/lib/components/infra/Containers/FlowContainer/helpers';
 import isContainerInitialized from '../helpers';
 
 import { withSimpleViewContainerRenderer } from '../SimpleView/SimpleView';
@@ -104,7 +100,6 @@ export const FlowContainer = props => {
 
     const childCases = ourPConn.getValue(pCoreConstants.CASE_INFO.CHILD_ASSIGNMENTS);
     // const allAssignments = [];
-    // eslint-disable-next-line sonarjs/prefer-single-boolean-return
     if (childCases && childCases.length > 0) {
       return true;
     }
@@ -115,10 +110,7 @@ export const FlowContainer = props => {
     const ourPConn = getPConnect();
 
     let bHasAssignments = false;
-    const assignmentsList: any[] = ourPConn.getValue(
-      pCoreConstants.CASE_INFO.D_CASE_ASSIGNMENTS_RESULTS,
-      ''
-    );
+    const assignmentsList: any[] = ourPConn.getValue(pCoreConstants.CASE_INFO.D_CASE_ASSIGNMENTS_RESULTS, '');
 
     const isEmbedded = window.location.href.includes('embedded');
     let bAssignmentsForThisOperator = false;
@@ -176,9 +168,7 @@ export const FlowContainer = props => {
   }, [props]);
 
   const caseId = thePConn.getCaseSummary().content.pyID;
-  const urgency = getPConnect().getCaseSummary().assignments
-    ? getPConnect().getCaseSummary().assignments?.[0].urgency
-    : '';
+  const urgency = getPConnect().getCaseSummary().assignments ? getPConnect().getCaseSummary().assignments?.[0].urgency : '';
   const operatorInitials = Utils.getInitials(PCore.getEnvironmentInfo().getOperatorName());
   let instructionText = thePConn.getCaseSummary()?.assignments?.[0]?.instructions;
   if (instructionText === undefined) {
@@ -196,9 +186,7 @@ export const FlowContainer = props => {
             subheader={`Task in ${caseId} \u2022 Priority ${urgency}`}
             avatar={<Avatar>{operatorInitials}</Avatar>}
           ></CardHeader>
-          {instructionText !== '' ? (
-            <Typography variant='caption'>{instructionText}</Typography>
-          ) : null}
+          {instructionText !== '' ? <Typography variant='caption'>{instructionText}</Typography> : null}
           <MuiPickersUtilsProvider utils={DayjsUtils}>
             <Assignment getPConnect={getPConnect} itemKey={itemKey}>
               {[rootViewElement]}
@@ -207,9 +195,7 @@ export const FlowContainer = props => {
         </Card>
       ) : (
         <div>
-          {instructionText !== '' ? (
-            <Typography variant='caption'>{instructionText}</Typography>
-          ) : null}
+          {instructionText !== '' ? <Typography variant='caption'>{instructionText}</Typography> : null}
           <Assignment getPConnect={getPConnect} itemKey={itemKey}>
             {[rootViewElement]}
           </Assignment>
@@ -229,11 +215,8 @@ FlowContainer.defaultProps = {
 };
 
 FlowContainer.propTypes = {
-  // eslint-disable-next-line react/no-unused-prop-types
   children: PropTypes.node,
   getPConnect: PropTypes.func,
-  // eslint-disable-next-line react/no-unused-prop-types
   name: PropTypes.string,
-  // eslint-disable-next-line react/no-unused-prop-types
   pageMessages: PropTypes.arrayOf(PropTypes.any)
 };

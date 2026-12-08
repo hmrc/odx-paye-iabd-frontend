@@ -1,12 +1,18 @@
-import React from 'react';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { screen, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import useHMRCExternalLinks from '../../../../components/helpers/hooks/HMRCExternalLinks';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
-import { act } from 'react-dom/test-utils';
+import {act} from 'react';
 import { renderHook } from '@testing-library/react-hooks';
 import ViewTimelineDetails from './ViewTimelineDetails';
 import { AnalyticsConfigProvider } from 'hmrc-odx-features-and-functions';
+import { mockNavigate } from '../../../../../tests/mocks/routerMocks';
+import renderWithRouter from '../../../../../tests/utils/renderWithRouter';
+
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate
+}));
 
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
   getSdkConfig: jest.fn()
@@ -92,6 +98,8 @@ const handleLinkClick = jest.fn();
 const redirectToAllIABDLandingPage = jest.fn();
 const handleDetailExplainerLinkClick = jest.fn();
 const redirectToDeductionExplainerpage = jest.fn();
+const setComingFromPage = jest.fn();
+
 describe('ViewTimelineDetails Component', () => {
   afterEach(cleanup);
 
@@ -100,6 +108,7 @@ describe('ViewTimelineDetails Component', () => {
   });
 
   beforeEach(async () => {
+    mockNavigate.mockClear();
     mockGetSdkConfigWithBasepath();
     const { result } = renderHook(() => useHMRCExternalLinks());
     await act(async () => {
@@ -149,7 +158,9 @@ describe('ViewTimelineDetails Component', () => {
     handleLinkClick,
     redirectToAllIABDLandingPage,
     handleDetailExplainerLinkClick,
-    redirectToDeductionExplainerpage
+    redirectToDeductionExplainerpage,
+    comingFromPage: '',
+    setComingFromPage
   };
 
   const getComponent = () => {
@@ -163,7 +174,7 @@ describe('ViewTimelineDetails Component', () => {
   test('renders content properly for explainer type c1', async () => {
     timelineDetails.pyTemplateDataField = 'c1';
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category C1 Mock')).toBeInTheDocument();
@@ -172,7 +183,7 @@ describe('ViewTimelineDetails Component', () => {
   test('renders content properly for explainer type c', async () => {
     timelineDetails.pyTemplateDataField = 'c';
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category C Mock')).toBeInTheDocument();
@@ -182,11 +193,13 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'a-increase';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('BACK')).toBeInTheDocument();
-    expect(screen.getByText('Mock english description')).toBeInTheDocument();
+    expect(
+      screen.getByText('YOUR_UPDATED_TAX_CODE_FOR M&S IS issued tax code')
+    ).toBeInTheDocument();
     expect(screen.getByText('2 February 2020')).toBeInTheDocument();
     expect(screen.getByText('EXPLAINER_CAT_A_BODY_INC')).toBeInTheDocument();
     expect(screen.getByText('EXPLAINER_CAT_A_BODY')).toBeInTheDocument();
@@ -197,11 +210,13 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'a-decrease';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('BACK')).toBeInTheDocument();
-    expect(screen.getByText('Mock english description')).toBeInTheDocument();
+    expect(
+      screen.getByText('YOUR_UPDATED_TAX_CODE_FOR M&S IS issued tax code')
+    ).toBeInTheDocument();
     expect(screen.getByText('2 February 2020')).toBeInTheDocument();
     expect(screen.getByText('EXPLAINER_CAT_A_BODY_DEC')).toBeInTheDocument();
     expect(screen.getByText('EXPLAINER_CAT_A_BODY')).toBeInTheDocument();
@@ -213,11 +228,13 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.ActiveOccupationalPension = false;
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('BACK')).toBeInTheDocument();
-    expect(screen.getByText('Mock english description')).toBeInTheDocument();
+    expect(
+      screen.getByText('YOUR_UPDATED_TAX_CODE_FOR M&S IS issued tax code')
+    ).toBeInTheDocument();
     expect(screen.getByText('2 February 2020')).toBeInTheDocument();
     expect(screen.getByText('WHAT_HAPPEN_NEXT')).toBeInTheDocument();
     expect(screen.getByText('THIS_IS_FOR_YOUR_INFO')).toBeInTheDocument();
@@ -238,7 +255,7 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'd2';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D2 Mock')).toBeInTheDocument();
@@ -248,7 +265,7 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'd3';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D3 Mock')).toBeInTheDocument();
@@ -257,7 +274,7 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'd4';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D4 Mock')).toBeInTheDocument();
@@ -266,7 +283,7 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'd5';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D5 Mock')).toBeInTheDocument();
@@ -275,7 +292,7 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'd6';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D6 Mock')).toBeInTheDocument();
@@ -284,7 +301,7 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'd7';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D7 Mock')).toBeInTheDocument();
@@ -294,7 +311,7 @@ describe('ViewTimelineDetails Component', () => {
     timelineDetails.pyTemplateDataField = 'd1';
 
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D1 Mock')).toBeInTheDocument();
@@ -303,7 +320,7 @@ describe('ViewTimelineDetails Component', () => {
   test('should render d10 category component', async () => {
     timelineDetails.pyTemplateDataField = 'd10';
     await act(async () => {
-      render(getComponent());
+      renderWithRouter(getComponent());
     });
 
     expect(screen.getByText('Category D10 Mock')).toBeInTheDocument();

@@ -1,5 +1,15 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import ViewTimelineDetailsP2 from '.';
+import P2Explainer from '.';
+import { AnalyticsConfigProvider } from 'hmrc-odx-features-and-functions';
+
+const mockApiCallback = jest.fn();
+const mockGetDataAsync = jest.fn();
+
+jest.mock('hmrc-odx-features-and-functions', () => ({
+  __esModule: true,
+  AnalyticsConfigProvider: ({ children }: any) => <>{children}</>,
+  withPageTracking: (Comp: any) => Comp
+}));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -7,29 +17,15 @@ jest.mock('react-i18next', () => ({
   })
 }));
 
-jest.mock('../../../../../components/helpers/hooks/useServiceShuttered', () => ({
-  __esModule: true,
-  default: () => ({
-    serviceShuttered: false,
-    isLoading: false
-  })
-}));
-
 jest.mock('../../../../../components/helpers/LoadingSpinner/LoadingWrapper', () => ({
   __esModule: true,
-  default: ({ children }: any) => <div data-testid='loading-wrapper'>{children}</div>
-}));
-
-jest.mock('../../../../../components/AppComponents/ShutterService/ShutteredServiceWrapper', () => ({
-  __esModule: true,
-  default: ({ children }: any) => <div data-testid='shutter-wrapper'>{children}</div>
+  default: ({ children, pageIsLoading }: any) => (pageIsLoading ? <div>LOADING</div> : <>{children}</>)
 }));
 
 jest.mock('../../../../../components/BaseComponents/Button/Button', () => ({
   __esModule: true,
   default: ({ onClick }: any) => (
-    // eslint-disable-next-line react/button-has-type
-    <button data-testid='back-btn' onClick={onClick}>
+    <button type='button' onClick={onClick}>
       Back
     </button>
   )
@@ -37,7 +33,7 @@ jest.mock('../../../../../components/BaseComponents/Button/Button', () => ({
 
 jest.mock('../../../../../components/BaseComponents/MainWrapper/MainWrapperFull', () => ({
   __esModule: true,
-  default: ({ children }: any) => <div data-testid='main-wrapper'>{children}</div>
+  default: ({ children }: any) => <>{children}</>
 }));
 
 jest.mock('../../../../../components/helpers/utils', () => ({
@@ -47,28 +43,55 @@ jest.mock('../../../../../components/helpers/utils', () => ({
 
 jest.mock('./WhyExplainer', () => ({
   __esModule: true,
-  default: ({ items }: any) => <div data-testid='why-explainer'>{JSON.stringify(items)}</div>
+  default: ({ items }: any) => <div>WHY_EXPLAINER: {Array.isArray(items) ? JSON.stringify(items) : String(items)}</div>
 }));
 
 jest.mock('./WhatExplainer', () => ({
   __esModule: true,
-  default: ({ monthlyEarnings }: any) => <div data-testid='what-explainer'>{monthlyEarnings}</div>
+  default: ({ monthlyEarnings }: any) => <div>WHAT_EXPLAINER: {monthlyEarnings}</div>
 }));
 
 jest.mock('./HowExplainer', () => ({
   __esModule: true,
-  default: ({ employerName }: any) => <div data-testid='how-explainer'>{employerName}</div>
+  default: ({ employerName }: any) => <div>HOW_EXPLAINER: {employerName}</div>
 }));
 
-const mockGetDataAsync = jest.fn();
+jest.mock('./P2ExplainerDetails', () => ({
+  __esModule: true,
+  default: ({ timelineDetails, explainerData, eventType, redirectCurrentYearPage }: any) => {
+    const monthly = explainerData?.MonthlyEarnings ?? null;
+    const whyItems = explainerData?.WhyExplainer ?? [];
+    return (
+      <>
+        <div>WE_ARE_CHANGING_YOUR_TAX_CODE_FOR</div>
+        <div>{timelineDetails?.EmployerName}</div>
+        <div>{timelineDetails?.EmployerName}</div>
+        <div>{`formatted-${timelineDetails?.DisplayDate}`}</div>
+        <div>WHY_EXPLAINER: {JSON.stringify(whyItems)}</div>
+        <div>WHAT_EXPLAINER: {monthly}</div>
+        {monthly ? <div>HOW_EXPLAINER: {timelineDetails?.EmployerName}</div> : null}
+        <button type='button' onClick={() => eventType === 'event' && redirectCurrentYearPage()}>
+          Back
+        </button>
+      </>
+    );
+  }
+}));
 
-(global as any).PCore = {
+jest.mock('../../ErrorPage/errorMessage', () => ({
+  __esModule: true,
+  default: () => <div>Error</div>
+}));
+
+jest.mock('../../../../../components/helpers/setPageTitleHelpers', () => jest.fn());
+
+(globalThis as any).PCore = {
   getDataPageUtils: () => ({
     getDataAsync: mockGetDataAsync
   })
 };
 
-describe('ViewTimelineDetailsP2', () => {
+describe('P2Explainer', () => {
   const baseTimeline = {
     EmploymentType: 'FULL',
     EmploymentSequenceNumber: 123,
@@ -81,15 +104,20 @@ describe('ViewTimelineDetailsP2', () => {
     DisplayDate: '2025-10-01'
   };
 
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   describe('Given the component mounts', () => {
     describe('When the API returns successful data', () => {
       const mockData = {
-        MonthlyEarnings: '500',
+        MonthlyEarnings: 500,
         WhyExplainer: [{ a: 1 }],
-        TaxDetails: [{ x: 1 }]
+        TaxDetails: [{ x: 1 }],
+        pyTemplateDataField: 'P2ExplainerPage'
       };
 
-      beforeEach(async () => {
+      beforeEach(() => {
         mockGetDataAsync.mockResolvedValue({
           data: [
             {
@@ -102,33 +130,40 @@ describe('ViewTimelineDetailsP2', () => {
       });
 
       it('Then it renders heading, summaries and snapshot', async () => {
-        let container;
+        let container: any;
         await act(async () => {
           const rendered = render(
-            <ViewTimelineDetailsP2
-              redirectCurrentYearPage={jest.fn()}
-              timelineDetails={baseTimeline}
-              eventType='event'
-            />
+            <AnalyticsConfigProvider apiCallback={mockApiCallback}>
+              <P2Explainer
+                redirecLatestEventPage={jest.fn()}
+                redirectCurrentYearPage={jest.fn()}
+                redirectToViewTimelineDetailsPage={jest.fn()}
+                timelineDetails={baseTimeline}
+                eventType='event'
+              />
+            </AnalyticsConfigProvider>
           );
           container = rendered.container;
         });
 
-        expect(await screen.findByText('Tesco')).toBeInTheDocument();
-        expect(screen.getByText('[{"a":1}]')).toBeInTheDocument();
-        expect(screen.getByText('500')).toBeInTheDocument();
+        expect(await screen.findByText(/WE_ARE_CHANGING_YOUR_TAX_CODE_FOR/i)).toBeInTheDocument();
+        expect(screen.getAllByText(/^Tesco$/i)).toHaveLength(2);
+        expect(screen.getByText('formatted-2025-10-01')).toBeInTheDocument();
+        expect(screen.getByText(/WHY_EXPLAINER:/i)).toHaveTextContent('[{"a":1}]');
+        expect(screen.getByText(/WHAT_EXPLAINER:/i)).toHaveTextContent('500');
+        expect(screen.getByText(/HOW_EXPLAINER:/i)).toHaveTextContent('Tesco');
         expect(container).toMatchSnapshot();
       });
     });
 
     describe('When the API returns MonthlyEarnings as zero', () => {
       const mockData = {
-        MonthlyEarnings: '0',
+        MonthlyEarnings: 0,
         WhyExplainer: [],
         TaxDetails: []
       };
 
-      beforeEach(async () => {
+      beforeEach(() => {
         mockGetDataAsync.mockResolvedValue({
           data: [
             {
@@ -143,15 +178,55 @@ describe('ViewTimelineDetailsP2', () => {
       it('Then it renders Why and What but not How', async () => {
         await act(async () => {
           render(
-            <ViewTimelineDetailsP2
-              redirectCurrentYearPage={jest.fn()}
-              timelineDetails={baseTimeline}
-              eventType='event'
-            />
+            <AnalyticsConfigProvider apiCallback={mockApiCallback}>
+              <P2Explainer
+                redirectCurrentYearPage={jest.fn()}
+                redirecLatestEventPage={jest.fn()}
+                redirectToViewTimelineDetailsPage={jest.fn()}
+                timelineDetails={baseTimeline}
+                eventType='event'
+              />
+            </AnalyticsConfigProvider>
           );
         });
 
-        expect(screen.queryByTestId('how-explainer')).toBeNull();
+        expect(screen.getByText(/WHAT_EXPLAINER:/i)).toHaveTextContent('0');
+        expect(screen.getByText(/WHY_EXPLAINER:/i)).toHaveTextContent('[]');
+        expect(screen.queryByText(/HOW_EXPLAINER:/i)).toBeNull();
+      });
+    });
+
+    describe('When the API returns pyErrors with messages', () => {
+      beforeEach(() => {
+        mockGetDataAsync.mockResolvedValue({
+          data: [
+            {
+              pyErrors: {
+                pyMessages: [{ pyErrorMessage: ['Some error'] }]
+              }
+            }
+          ]
+        });
+      });
+
+      it('Then it renders the ErrorMessage', async () => {
+        await act(async () => {
+          render(
+            <AnalyticsConfigProvider apiCallback={mockApiCallback}>
+              <P2Explainer
+                redirectCurrentYearPage={jest.fn()}
+                redirecLatestEventPage={jest.fn()}
+                redirectToViewTimelineDetailsPage={jest.fn()}
+                timelineDetails={baseTimeline}
+                eventType='event'
+              />
+            </AnalyticsConfigProvider>
+          );
+        });
+
+        expect(await screen.findByText(/Error/i)).toBeInTheDocument();
+        expect(screen.queryByText(/WHAT_EXPLAINER:/i)).toBeNull();
+        expect(screen.queryByText(/WHY_EXPLAINER:/i)).toBeNull();
       });
     });
 
@@ -160,19 +235,24 @@ describe('ViewTimelineDetailsP2', () => {
         mockGetDataAsync.mockRejectedValue(new Error('fetch error'));
       });
 
-      it('Then it renders page without How/Why/What and matches snapshot', async () => {
-        let container;
+      it('Then it renders the ErrorMessage and matches snapshot', async () => {
+        let container: any;
         await act(async () => {
           const rendered = render(
-            <ViewTimelineDetailsP2
-              redirectCurrentYearPage={jest.fn()}
-              timelineDetails={baseTimeline}
-              eventType='event'
-            />
+            <AnalyticsConfigProvider apiCallback={mockApiCallback}>
+              <P2Explainer
+                redirectCurrentYearPage={jest.fn()}
+                redirecLatestEventPage={jest.fn()}
+                redirectToViewTimelineDetailsPage={jest.fn()}
+                timelineDetails={baseTimeline}
+                eventType='event'
+              />
+            </AnalyticsConfigProvider>
           );
           container = rendered.container;
         });
 
+        expect(await screen.findByText(/Error/i)).toBeInTheDocument();
         expect(container).toMatchSnapshot();
       });
     });
@@ -185,7 +265,7 @@ describe('ViewTimelineDetailsP2', () => {
           data: [
             {
               Customer: {
-                TaxSummaryList: [{ MonthlyEarnings: '0', WhyExplainer: [], TaxDetails: [] }]
+                TaxSummaryList: [{ MonthlyEarnings: 0, WhyExplainer: [], TaxDetails: [] }]
               }
             }
           ]
@@ -195,11 +275,15 @@ describe('ViewTimelineDetailsP2', () => {
 
         await act(async () => {
           render(
-            <ViewTimelineDetailsP2
-              redirectCurrentYearPage={redirectMock}
-              timelineDetails={baseTimeline}
-              eventType='event'
-            />
+            <AnalyticsConfigProvider apiCallback={mockApiCallback}>
+              <P2Explainer
+                redirectCurrentYearPage={redirectMock}
+                redirecLatestEventPage={jest.fn()}
+                redirectToViewTimelineDetailsPage={jest.fn()}
+                timelineDetails={baseTimeline}
+                eventType='event'
+              />
+            </AnalyticsConfigProvider>
           );
         });
 
@@ -214,7 +298,7 @@ describe('ViewTimelineDetailsP2', () => {
           data: [
             {
               Customer: {
-                TaxSummaryList: [{ MonthlyEarnings: '0', WhyExplainer: [], TaxDetails: [] }]
+                TaxSummaryList: [{ MonthlyEarnings: 0, WhyExplainer: [], TaxDetails: [] }]
               }
             }
           ]
@@ -224,11 +308,15 @@ describe('ViewTimelineDetailsP2', () => {
 
         await act(async () => {
           render(
-            <ViewTimelineDetailsP2
-              redirectCurrentYearPage={redirectMock}
-              timelineDetails={baseTimeline}
-              eventType='other'
-            />
+            <AnalyticsConfigProvider apiCallback={mockApiCallback}>
+              <P2Explainer
+                redirectCurrentYearPage={redirectMock}
+                redirecLatestEventPage={jest.fn()}
+                redirectToViewTimelineDetailsPage={jest.fn()}
+                timelineDetails={baseTimeline}
+                eventType='other'
+              />
+            </AnalyticsConfigProvider>
           );
         });
 

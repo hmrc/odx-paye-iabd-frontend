@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ExplainerComponent from './ExplainerComponent';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 import { renderHook } from '@testing-library/react-hooks';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 
@@ -42,9 +42,7 @@ describe('Tax Code actual explainer component', () => {
       );
     });
 
-    expect(
-      screen.getByText('Your income or pension is taxed using the rates in Scotland')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Your income or pension is taxed using the rates in Scotland.')).toBeInTheDocument();
   });
   test('renders the component to display tax code explanation of C', async () => {
     window.sessionStorage.setItem('rsdk_locale', 'en_GB');
@@ -60,9 +58,7 @@ describe('Tax Code actual explainer component', () => {
       render(<ExplainerComponent {...explainerComponentProps} />);
     });
 
-    expect(
-      screen.getByText('Your income or pension is taxed using the rates in Wales')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Your income or pension is taxed using the rates in Wales.')).toBeInTheDocument();
   });
 
   test('renders the component to display tax code explanation of K', async () => {
@@ -80,9 +76,7 @@ describe('Tax Code actual explainer component', () => {
     });
 
     expect(
-      screen.getByText(
-        'You have income that is not being taxed another way and it’s worth more than your tax-free allowance'
-      )
+      screen.getByText('You have income that is not being taxed another way and it’s worth more than your tax-free allowance.')
     ).toBeInTheDocument();
   });
 
@@ -100,9 +94,7 @@ describe('Tax Code actual explainer component', () => {
       render(<ExplainerComponent {...explainerComponentProps} />);
     });
 
-    expect(
-      screen.getByText("You're entitled to the standard tax-free Personal Allowance")
-    ).toBeInTheDocument();
+    expect(screen.getByText('You’re entitled to the standard tax-free Personal Allowance.')).toBeInTheDocument();
   });
 
   test('renders the component to display tax code explanation of Week1/Month1', async () => {
@@ -144,9 +136,7 @@ describe('Tax Code actual explainer component', () => {
       );
     });
 
-    expect(
-      screen.getByText('Roedd gennych hawl i’r Lwfans Personol safonol rhydd o dreth')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Roedd gennych hawl i’r Lwfans Personol safonol rhydd o dreth.')).toBeInTheDocument();
   });
 
   test('renders the component to display tax code explanation of S in welsh', async () => {
@@ -167,9 +157,7 @@ describe('Tax Code actual explainer component', () => {
       );
     });
 
-    expect(
-      screen.getByText('Trethir eich incwm neu’ch pensiwn gan ddefnyddio’r cyfraddau yn yr Alban')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Trethir eich incwm neu’ch pensiwn gan ddefnyddio’r cyfraddau yn yr Alban.')).toBeInTheDocument();
   });
 
   test('renders the component to display tax code explanation of C in welsh', async () => {
@@ -190,9 +178,7 @@ describe('Tax Code actual explainer component', () => {
       );
     });
 
-    expect(
-      screen.getByText('Trethir eich incwm neu’ch pensiwn gan ddefnyddio’r cyfraddau yng Nghymru')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Trethir eich incwm neu’ch pensiwn gan ddefnyddio’r cyfraddau yng Nghymru.')).toBeInTheDocument();
   });
 
   test('renders the component to display default tax code explanation when nothing was sent from pega', async () => {

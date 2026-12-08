@@ -1,6 +1,5 @@
 // Statically load all "local" components that aren't yet in the npm package
 
-import FieldCheckbox from './src/components/override-sdk/field/Checkbox/';
 import FieldTextInput from './src/components/override-sdk/field/TextInput/';
 import FieldDate from './src/components/override-sdk/field/Date/';
 import CheckAnswers from './src/components/custom-sdk/template/CheckAnswers/';
@@ -23,20 +22,18 @@ import HmrcOdxGdsInfoPanel from './src/components/custom-sdk/template/HMRC_ODX_G
 import HmrcOdxGdsSummaryCard from './src/components/custom-sdk/template/HMRC_ODX_GDSSummaryCard/';
 import HmrcOdxGdsButton from './src/components/custom-sdk/field/HMRC_ODX_GDSButton/';
 import HmrcOdxComplexQuestionExplanation from './src/components/custom-sdk/field/HMRC_ODX_ComplexQuestionExplanation/';
-import HmrcOdxGdsTaskList from './src/components/custom-sdk/widget/HMRC_ODX_GDSTaskList/';
 import HmrcOdxGdsTaskListTemplate from './src/components/custom-sdk/template/HMRC_ODX_GDSTaskListTemplate/';
 import AutoComplete from './src/components/override-sdk/field/AutoComplete/';
 import Currency from './src/components/override-sdk/field/Currency/';
 import HmrcOdxGdsTextPresentation from './src/components/custom-sdk/field/HMRC_ODX_GDSTextPresentation/';
-import HmrcOdxGdsCheckAnswersPage from './src/components/custom-sdk/template/HMRC_ODX_GDSCheckAnswersPage/';
 import HmrcOdxGoBackGoBack from './src/components/custom-sdk/field/HMRC_ODXGoBack_GoBack/';
+import { HmrcOdxExtendedDate, HmrcOdxGdsCheckAnswersPage } from 'hmrc-dxapi-components-package';
 /* import end - DO NOT REMOVE */
 
 // localSdkComponentMap is the JSON object where we'll store the components that are
 // found locally. If not found here, we'll look in the Pega-provided component map
 
 const localSdkComponentMap = {
-  Checkbox: FieldCheckbox,
   TextInput: FieldTextInput,
   Date: FieldDate,
   HMRC_ODX_CheckAnswers: CheckAnswers,
@@ -65,7 +62,8 @@ const localSdkComponentMap = {
   HMRC_ODX_GDSTextPresentation: HmrcOdxGdsTextPresentation,
   HMRC_ODX_GDSTaskListTemplate: HmrcOdxGdsTaskListTemplate,
   HMRC_ODXGoBack_GoBack: HmrcOdxGoBackGoBack,
-  HMRC_ODX_GDSCheckAnswersPage: HmrcOdxGdsCheckAnswersPage
+  HMRC_ODX_GDSCheckAnswersPage: HmrcOdxGdsCheckAnswersPage,
+  HMRC_ODX_ExtendedDate: HmrcOdxExtendedDate
   /* map end - DO NOT REMOVE */
 };
 

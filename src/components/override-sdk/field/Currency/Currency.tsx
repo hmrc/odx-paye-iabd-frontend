@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import CurrencyTextField from '../../../BaseComponents/Currency/Currency';
 import handleEvent from '@pega/react-sdk-components/lib/components/helpers/event-utils';
 import FieldValueList from '@pega/react-sdk-components/lib/components/designSystemExtension/FieldValueList';
 import { format } from '@pega/react-sdk-components/lib/components/helpers/formatters';
 import { getCurrencyCharacters, getCurrencyOptions } from './currency-utils';
 import type { PConnFieldProps } from '@pega/react-sdk-components/lib/types/PConnProps';
+import { checkErrorMsgs } from '../../../helpers/utils';
+import { ErrorMsgContext } from '../../../helpers/HMRCAppContext';
 
 // Using control from: https://github.com/unicef/material-ui-currency-textfield
 interface CurrrencyProps extends PConnFieldProps {
@@ -45,6 +47,8 @@ export default function Currency(props: CurrrencyProps) {
   const [theCurrDec, setCurrDec] = useState('.');
   const [theCurrSep, setCurrSep] = useState(',');
 
+  const { errorMsgs } = useContext(ErrorMsgContext);
+
   useEffect(() => {
     const theSymbols = getCurrencyCharacters(currencyISOCode);
     setCurrSym(theSymbols.theCurrencySymbol);
@@ -57,8 +61,13 @@ export default function Currency(props: CurrrencyProps) {
   }, [value]);
 
   useEffect(() => {
-    setErrorMessage(validatemessage);
-  }, [validatemessage]);
+    const found = checkErrorMsgs(errorMsgs, fieldId, formattedPropertyName);
+    if (!found) {
+      setErrorMessage(validatemessage);
+    } else {
+      setErrorMessage(found.message.message);
+    }
+  }, [validatemessage, errorMsgs]);
 
   const theCurrencyOptions = getCurrencyOptions(currencyISOCode);
   const formattedValue = format(value, pConn.getComponentName().toLowerCase(), theCurrencyOptions);
@@ -68,9 +77,7 @@ export default function Currency(props: CurrrencyProps) {
   }
 
   if (displayMode === 'STACKED_LARGE_VAL') {
-    return (
-      <FieldValueList name={hideLabel ? '' : label} value={formattedValue} variant='stacked' />
-    );
+    return <FieldValueList name={hideLabel ? '' : label} value={formattedValue} variant='stacked' />;
   }
 
   function currOnChange() {

@@ -28,7 +28,7 @@ function HmrcOdxGdsTaskListTemplate(props: HmrcOdxGdsTaskListTemplateProps) {
     }
   });
 
-  const handleOnClick = (section: string) => {
+  const handleOnClick = (section: any) => {
     getPConnect().setValue('.SelectedTask', section, '', false);
     getPConnect().getActionsApi().finishAssignment(context);
   };

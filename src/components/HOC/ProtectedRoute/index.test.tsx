@@ -1,4 +1,4 @@
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import {
   sdkIsLoggedIn,
@@ -7,6 +7,7 @@ import {
   sdkSetAuthHeader
 } from '@pega/auth/lib/sdk-auth-manager';
 import ProtectedRoute from '.';
+import { mockNavigate } from '../../../../tests/mocks/routerMocks';
 
 // Authentication
 jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
@@ -19,13 +20,17 @@ jest.mock('@pega/auth/lib/sdk-auth-manager', () => ({
 // React router dom hooks
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
-  useNavigate: jest.fn(() => jest.fn()),
-  useLocation: jest.fn(() => ({ pathname: '/' }))
+  useNavigate: () => mockNavigate,
+  useLocation: () => ({ pathname: '/' })
 }));
 
 const MockComponent = () => <div>Mock landing</div>;
 
 describe('ProtectedRoute', () => {
+  beforeEach(() => {
+    mockNavigate.mockClear();
+  });
+
   afterEach(() => {
     jest.clearAllMocks();
   });
@@ -106,9 +111,6 @@ describe('ProtectedRoute', () => {
     (sdkIsLoggedIn as jest.Mock).mockReturnValue(false);
     (getSdkConfig as jest.Mock).mockResolvedValue({ authConfig: {} });
 
-    const mockNavigate = jest.fn();
-    (useNavigate as jest.Mock).mockReturnValue(mockNavigate);
-
     render(
       <MemoryRouter>
         <ProtectedRoute component={MockComponent} />
@@ -124,8 +126,9 @@ describe('ProtectedRoute', () => {
     });
 
     const redirectDoneCB = (loginIfNecessary as jest.Mock).mock.calls[0][0].redirectDoneCB;
+
     redirectDoneCB();
 
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    expect(mockNavigate).toHaveBeenCalledWith('/?lang=en', { replace: true });
   });
 });

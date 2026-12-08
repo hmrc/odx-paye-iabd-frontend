@@ -1,4 +1,3 @@
-/* eslint-disable react/jsx-boolean-value */
 // @ts-nocheck - TypeScript type checking to be added soon
 import React, { useState, useEffect, useContext } from 'react';
 import PropTypes from 'prop-types';
@@ -50,13 +49,7 @@ export default function CaseView(props) {
     header,
     subheader,
     children,
-    caseInfo: {
-      availableActions = [],
-      availableProcesses = [],
-      hasNewAttachments,
-      caseTypeID = '',
-      caseTypeName = ''
-    }
+    caseInfo: { availableActions = [], availableProcesses = [], hasNewAttachments, caseTypeID = '', caseTypeName = '' }
   } = props;
   const currentCaseID = props.caseInfo.ID;
   let isComponentMounted = true;
@@ -103,7 +96,7 @@ export default function CaseView(props) {
   const theTabsRegionChildren = theTabsRegion.props.getPConnect().getChildren();
 
   // vertTabInfo is sent to VerticalTabs component
-  const vertTabInfo: Object[] = [];
+  const vertTabInfo: object[] = [];
 
   // deferLoadInfo is sent to DeferLoad component (currently selected entry)
   const deferLoadInfo: any[] = [];
@@ -158,10 +151,7 @@ export default function CaseView(props) {
 
   useEffect(() => {
     if (hasNewAttachments) {
-      PCore.getPubSubUtils().publish(
-        PCore.getEvents().getCaseEvent().CASE_ATTACHMENTS_UPDATED_FROM_CASEVIEW,
-        true
-      );
+      PCore.getPubSubUtils().publish(PCore.getEvents().getCaseEvent().CASE_ATTACHMENTS_UPDATED_FROM_CASEVIEW, true);
     }
   }, [hasNewAttachments]);
 
@@ -184,11 +174,7 @@ export default function CaseView(props) {
             Edit
           </Button>
         )}
-        <CaseViewActionsMenu
-          getPConnect={getPConnect}
-          availableActions={availableActions}
-          availableProcesses={availableProcesses}
-        />
+        <CaseViewActionsMenu getPConnect={getPConnect} availableActions={availableActions} availableProcesses={availableProcesses} />
       </Box>
     );
 
@@ -234,13 +220,7 @@ export default function CaseView(props) {
           <Grid item xs={6}>
             {theStagesRegion}
             {theTodoRegion}
-            {deferLoadInfo.length > 0 && (
-              <DeferLoad
-                getPConnect={getPConnect}
-                name={deferLoadInfo[activeVertTab].config.name}
-                isTab
-              />
-            )}
+            {deferLoadInfo.length > 0 && <DeferLoad getPConnect={getPConnect} name={deferLoadInfo[activeVertTab].config.name} isTab />}
           </Grid>
 
           <Grid item xs={3}>

@@ -1,5 +1,17 @@
 import { createContext } from 'react';
 
+export interface ErrorMessage {
+  fieldId?: string;
+  message?: string;
+  pageReference?: string;
+  propertyName?: string;
+}
+
+export interface Errors {
+  displayOrder: number;
+  message: ErrorMessage;
+}
+
 const DefaultFormContext = createContext({
   // Is this Default Form set to display as single question?
   displayAsSingleQuestion: false,

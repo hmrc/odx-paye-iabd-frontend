@@ -1,48 +1,58 @@
-import { forwardRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import MainWrapper from '../../BaseComponents/MainWrapper';
-import Button from '../../BaseComponents/Button/Button';
 import ParsedHTML from '../../helpers/formatters/ParsedHtml';
 import setPageTitle from '../../helpers/setPageTitleHelpers';
+import fetchSubmissionSummary from '../../../components/helpers/submissionSummaryService';
+import { getCurrentLang } from '../../../components/helpers/utils';
 
 interface SummaryPageProps {
-  summaryTitle: string;
-  summaryContent: string;
-  summaryBanner: string;
-  backlinkProps: {
-    backlinkAction: () => void;
-    backlinkText: string;
-  };
+  caseId: string;
 }
 
-const SummaryPage = forwardRef<HTMLDivElement, any>((props: SummaryPageProps, ref) => {
-  const { summaryTitle, summaryContent, summaryBanner, backlinkProps } = props;
-  const { backlinkAction, backlinkText } = backlinkProps;
+const SummaryPage = ({ caseId }: SummaryPageProps) => {
+  const [summaryPageContent, setSummaryPageContent] = useState<any>({
+    content: null,
+    title: null,
+    banner: null
+  });
+  const summaryDataRef = useRef<any[]>([]);
+  const currentLang = getCurrentLang();
 
   useEffect(() => {
     setPageTitle();
-  }, [summaryTitle, summaryBanner]);
+  }, [summaryPageContent.Title, summaryPageContent.Banner]);
 
+  useEffect(() => {
+    setSummaryPageContent({ content: null, title: null, banner: null });
+
+    fetchSubmissionSummary({
+      PCore,
+      caseId,
+      currentLang
+    })
+      .then(({ summaryData, filteredData }) => {
+        summaryDataRef.current = summaryData;
+        setSummaryPageContent(filteredData);
+      })
+      .catch(() => {
+        // optionally handle error silently or show UI error
+      });
+  }, [caseId, currentLang]);
   return (
-    <>
-      {!summaryBanner && summaryContent && backlinkAction && (
-        <Button variant='backlink' onClick={backlinkAction}>
-          {backlinkText}
-        </Button>
-      )}
-      <MainWrapper title={summaryBanner && summaryBanner !== '' ? summaryBanner : summaryTitle}>
-        {summaryBanner && summaryBanner !== '' ? (
-          <div className='govuk-panel govuk-panel--confirmation govuk-!-margin-bottom-7'>
-            <h1 className='govuk-panel__title'> {summaryBanner} </h1>
-          </div>
-        ) : (
-          <h1 className='govuk-heading-l'>{summaryTitle}</h1>
-        )}
-        <div ref={ref}>
-          <ParsedHTML htmlString={summaryContent} />
+    <MainWrapper title={summaryPageContent.Banner && summaryPageContent.Banner !== '' ? summaryPageContent.Banner : summaryPageContent.Title}>
+      {summaryPageContent.Banner && summaryPageContent.Banner !== '' ? (
+        <div className='govuk-panel govuk-panel--confirmation govuk-!-margin-bottom-7'>
+          <h1 className='govuk-panel__title'>{summaryPageContent.Banner}</h1>
         </div>
-      </MainWrapper>
-    </>
+      ) : (
+        <h1 className='govuk-heading-l'>{summaryPageContent.Title}</h1>
+      )}
+
+      <div>
+        <ParsedHTML htmlString={summaryPageContent.Content} />
+      </div>
+    </MainWrapper>
   );
-});
+};
 
 export default SummaryPage;

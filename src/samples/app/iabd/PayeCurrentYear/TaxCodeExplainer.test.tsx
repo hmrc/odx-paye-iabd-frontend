@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TaxCodeExplainer from './TaxCodeExplainer';
 import { mockGetSdkConfigWithBasepath } from '../../../../../tests/mocks/getSdkConfigMock';
-import { act } from 'react-dom/test-utils';
+import {act} from 'react';
 import { renderHook } from '@testing-library/react-hooks';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import ExplainerComponent from './ExplainerComponent';

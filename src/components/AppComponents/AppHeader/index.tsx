@@ -1,18 +1,25 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { GOVUKHeader } from 'hmrc-gds-react-components';
+
+import { focusOnElement } from '../../helpers/utils';
+import GOVUKHeader from './GOVUKHeader';
+import { PageTemplate } from 'hmrc-gds-react-components';
 
 export default function AppHeader() {
   const { t } = useTranslation();
 
   return (
     <>
-      <a href='#main-content' className='govuk-skip-link' data-module='govuk-skip-link'>
+     <PageTemplate.SkipLink  href='#'
+        onClick={e => focusOnElement(e, '#main-content')}>
         {t('SKIP_TO_MAIN')}
-      </a>
+      </PageTemplate.SkipLink>
+
       <GOVUKHeader
         govUkLogo={{ brandRefresh: true }}
-        serviceName={{ label: t('PAYE_SERVICE'), href: '' }}
+        serviceName={{
+          label: t('PAYE_SERVICE'),
+          href: ''
+        }}
       />
     </>
   );
